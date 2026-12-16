@@ -172,7 +172,14 @@ const TRANSLATIONS = {
     "admin_login_title": "Dedicated Admin Sign In",
     "admin_login_desc": "Isolated moderation login for seller Aadhaar verification, crop approval, and transport checks.",
     "btn_user_login": "User Login",
-    "btn_admin_signin": "Sign In to Admin Portal"
+    "btn_admin_signin": "Sign In to Admin Portal",
+    "crop_tomato": "Tomato",
+    "crop_onion": "Onion",
+    "crop_potato": "Potato",
+    "crop_banana": "Banana",
+    "crop_ragi": "Ragi",
+    "crop_rice": "Rice",
+    "btn_close": "Close"
   },
   "kn": {
     "app_name": "ಕೃಷಿಸೇತು",
@@ -347,7 +354,14 @@ const TRANSLATIONS = {
     "admin_login_title": "ಪ್ರತ್ಯೇಕ ಅಡ್ಮಿನ್ ಲಾಗಿನ್",
     "admin_login_desc": "ಆಧಾರ್ ಪರಿಶೀಲನೆ, ಬೆಳೆ ಅನುಮೋದನೆ ಮತ್ತು ಸಾರಿಗೆ ಪರಿಶೀಲನೆಗಾಗಿ ಅಡ್ಮಿನ್ ಪೋರ್ಟಲ್.",
     "btn_user_login": "ಬಳಕೆದಾರರ ಲಾಗಿನ್",
-    "btn_admin_signin": "ಅಡ್ಮಿನ್ ಪೋರ್ಟಲ್‌ಗೆ ಸೈನ್ ಇನ್"
+    "btn_admin_signin": "ಅಡ್ಮಿನ್ ಪೋರ್ಟಲ್‌ಗೆ ಸೈನ್ ಇನ್",
+    "crop_tomato": "ಟೊಮ್ಯಾಟೊ",
+    "crop_onion": "ಈರುಳ್ಳಿ",
+    "crop_potato": "ಆಲೂಗಡ್ಡೆ",
+    "crop_banana": "ಬಾಳೆಹಣ್ಣು",
+    "crop_ragi": "ರಾಗಿ",
+    "crop_rice": "ಅಕ್ಕಿ",
+    "btn_close": "ಮುಚ್ಚಿ"
   },
   "hi": {
     "app_name": "कृषिसेतु",
@@ -522,7 +536,14 @@ const TRANSLATIONS = {
     "admin_login_title": "अलग एडमिन लॉगिन",
     "admin_login_desc": "आधार सत्यापन, फसल स्वीकृति और परिवहन जांच के लिए सुरक्षित एडमिन पोर्टल।",
     "btn_user_login": "यूज़र लॉगिन",
-    "btn_admin_signin": "एडमिन पोर्टल में साइन इन करें"
+    "btn_admin_signin": "एडमिन पोर्टल में साइन इन करें",
+    "crop_tomato": "टमाटर",
+    "crop_onion": "प्याज",
+    "crop_potato": "आलू",
+    "crop_banana": "केला",
+    "crop_ragi": "रागी",
+    "crop_rice": "चावल",
+    "btn_close": "बंद करें"
   }
 };
 
@@ -604,7 +625,6 @@ function buildCallButton(phone, labelKeyOrText = "btn_call", extraClass = "") {
   return `<a class="btn btn-call ${extraClass}" href="tel:${clean}" title="Call ${clean}">${PHONE_ICON_SVG}<span>${label}</span></a>`;
 }
 
-// Compress uploaded images (Aadhaar / Vehicle / DL) client-side so mobile uploads are fast & reliable
 function readAndCompressImage(file, maxWidth = 960, quality = 0.78) {
   return new Promise((resolve, reject) => {
     if (!file) return reject(new Error("No image selected."));

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KrishiSetu — Sign In</title>
-  <link rel="stylesheet" href="css/theme.css?v=3" />
+  <link rel="stylesheet" href="css/theme.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -14,7 +14,7 @@
     </a>
     <div class="top-actions">
       <select id="langSelect" class="lang-select" aria-label="Language">
-        <option value="en">English</option>
+        <option value="en">EN</option>
         <option value="kn">ಕನ್ನಡ</option>
         <option value="hi">हिन्दी</option>
       </select>
@@ -22,11 +22,11 @@
   </header>
 
   <main class="container auth-wrap">
-    <!-- Mobile-clear Brand Hero + 1-Tap Language Selection -->
-    <div class="login-hero">
+    <!-- Classic Clean Brand Header + 1-Tap Language Selection (clear on all phones) -->
+    <div class="login-brand-box">
       <img src="assets/logo.png" alt="KrishiSetu" />
       <h1 data-i18n="app_name">KrishiSetu</h1>
-      <p data-i18n="app_tagline">Direct Farm-to-Buyer Marketplace</p>
+      <p class="muted" data-i18n="app_tagline">Direct Farm-to-Buyer Marketplace</p>
       <div class="lang-pills" role="group" aria-label="Language selector">
         <button type="button" class="lang-pill active" data-lang="en">English</button>
         <button type="button" class="lang-pill" data-lang="kn">ಕನ್ನಡ</button>
@@ -43,7 +43,6 @@
 
       <div id="authAlert" class="alert"></div>
 
-      <!-- LOGIN PANEL -->
       <div id="panel-login">
         <form id="loginForm">
           <div class="form-group">
@@ -64,7 +63,6 @@
         </p>
       </div>
 
-      <!-- OTP SIGNUP PANEL -->
       <div id="panel-signup" class="hidden">
         <form id="signupForm">
           <div class="form-group">
@@ -104,7 +102,6 @@
         </form>
       </div>
 
-      <!-- OTP PASSWORD CHANGE / RESET PANEL -->
       <div id="panel-reset" class="hidden">
         <form id="resetForm">
           <div class="form-group">
@@ -135,8 +132,8 @@
     </div>
   </main>
 
-  <script src="js/api.js?v=3"></script>
-  <script src="js/i18n.js?v=3"></script>
-  <script src="js/auth-ui.js?v=3"></script>
+  <script src="js/api.js?v=4"></script>
+  <script src="js/i18n.js?v=4"></script>
+  <script src="js/auth-ui.js?v=4"></script>
 </body>
 </html>
