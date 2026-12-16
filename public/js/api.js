@@ -1,5 +1,5 @@
 // IMPORTANT: Replace this with your live Render Web Service HTTPS URL before building the APK
-const RENDER_API_URL = "https://YOUR-RENDER-APP-NAME.onrender.com";
+const RENDER_API_URL = "https://krishisethu.onrender.com";
 
 function resolveApiBase() {
   const host = window.location.hostname;
