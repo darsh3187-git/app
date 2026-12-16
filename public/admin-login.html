@@ -12,11 +12,11 @@
     <a class="brand" href="admin-login.html">
       <img src="assets/logo.png" alt="Logo" />
       <span>KrishiSetu</span>
-      <span class="admin-badge">Admin Portal</span>
+      <span class="admin-badge">Admin</span>
     </a>
-    <nav class="nav-links">
-      <a href="index.html">Back to User Login</a>
-    </nav>
+    <div class="top-actions">
+      <a href="index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span>User Login</span></a>
+    </div>
   </header>
 
   <main class="container auth-wrap">
@@ -31,14 +31,18 @@
         </div>
         <div class="form-group">
           <label for="adminPassword">Admin Password</label>
-          <input id="adminPassword" type="password" placeholder="Configured ADMIN_PASSWORD" required />
+          <div class="password-wrap">
+            <input id="adminPassword" type="password" placeholder="Configured ADMIN_PASSWORD" required />
+            <button type="button" class="toggle-pw-btn" onclick="togglePassword('adminPassword', this)" aria-label="Show password" title="Show password"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
         </div>
-        <button type="submit" class="btn btn-full" style="background:#12263a;">Sign In to Admin Portal</button>
+        <button type="submit" class="btn btn-full" style="background:#12263a;"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Sign In to Admin Portal</span></button>
       </form>
     </div>
   </main>
 
   <script src="js/api.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/admin-auth.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", async () => {

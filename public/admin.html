@@ -14,9 +14,9 @@
       <span>KrishiSetu</span>
       <span class="admin-badge">Admin</span>
     </a>
-    <nav class="nav-links">
-      <button type="button" onclick="logoutAdmin()">Logout Admin</button>
-    </nav>
+    <div class="top-actions">
+      <button type="button" onclick="logoutAdmin()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout Admin</span></button>
+    </div>
   </header>
 
   <main class="container">
@@ -40,7 +40,7 @@
       <h3 style="margin-bottom:10px;">Registered Farmers &amp; Buyers (10 per page)</h3>
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Role</th><th>Location</th><th>KYC</th></tr></thead>
+          <thead><tr><th>ID</th><th>Name</th><th>Call</th><th>Role</th><th>Location</th><th>KYC</th></tr></thead>
           <tbody id="adminUsersBody"></tbody>
         </table>
       </div>
@@ -49,9 +49,21 @@
   </main>
 
   <script src="js/api.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/admin-auth.js"></script>
   <script>
     let currentStatus = "pending";
+    const CHECK_ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const X_ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     document.addEventListener("DOMContentLoaded", async () => {
       const admin = await requireAdminSession();
@@ -90,20 +102,21 @@
             .map(
               (l) => `
               <div class="crop-card">
-                <img src="${l.live_photo_base64}" alt="${l.crop_name}" />
+                <img src="${l.live_photo_base64}" alt="${esc(l.crop_name)}" />
                 <div class="crop-body">
-                  <strong>${l.crop_name}</strong>
-                  <div class="muted">Farmer: ${l.farmer_name} (${l.farmer_phone})</div>
-                  <div>&#8377;${l.price_per_kg}/kg &bull; ${l.quantity_kg} kg</div>
-                  <div class="muted">Harvest: ${String(l.harvest_date).slice(0,10)} &bull; ${l.location_name}</div>
-                  ${
-                    status === "pending"
-                      ? `<div class="inline-row" style="margin-top:8px;">
-                           <button class="btn" style="flex:1;" onclick="moderateListing(${l.id}, 'approve')">Approve</button>
-                           <button class="btn btn-danger" style="flex:1;" onclick="moderateListing(${l.id}, 'reject')">Reject</button>
-                         </div>`
-                      : `<div class="muted">Note: ${l.admin_note || "-"}</div>`
-                  }
+                  <strong>${esc(l.crop_name)}</strong>
+                  <div class="muted">Farmer: ${esc(l.farmer_name)}</div>
+                  <div>&#8377;${esc(l.price_per_kg)}/kg &bull; ${esc(l.quantity_kg)} kg</div>
+                  <div class="muted">Harvest: ${String(l.harvest_date).slice(0,10)} &bull; ${esc(l.location_name)}</div>
+                  <div class="card-actions">
+                    ${buildCallButton(l.farmer_phone, "Call", "btn-sm")}
+                    ${
+                      status === "pending"
+                        ? `<button class="btn btn-sm" onclick="moderateListing(${Number(l.id)}, 'approve')">${CHECK_ICON}<span>Approve</span></button>
+                           <button class="btn btn-danger btn-sm" onclick="moderateListing(${Number(l.id)}, 'reject')">${X_ICON}<span>Reject</span></button>`
+                        : `<span class="muted">Note: ${esc(l.admin_note || "-")}</span>`
+                    }
+                  </div>
                 </div>
               </div>`
             )
@@ -142,11 +155,11 @@
             .map(
               (u) => `
               <tr>
-                <td>#${u.id}</td>
-                <td>${u.full_name}</td>
-                <td>${u.phone}</td>
-                <td>${u.role}</td>
-                <td>${u.village_city || "-"}</td>
+                <td>#${Number(u.id)}</td>
+                <td>${esc(u.full_name)}</td>
+                <td>${buildCallButton(u.phone, esc(u.phone), "btn-sm")}</td>
+                <td>${esc(u.role)}</td>
+                <td>${esc(u.village_city || "-")}</td>
                 <td>${u.seller_verified ? '<span class="badge badge-green">Verified</span>' : '-'}</td>
               </tr>`
             )
@@ -160,9 +173,9 @@
       const el = document.getElementById(id);
       if (!el || !p) return;
       el.innerHTML = `
-        <button class="btn btn-outline" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">Prev</button>
+        <button class="btn btn-outline btn-sm" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">Prev</button>
         <span class="muted">Page ${p.page} / ${p.totalPages} (${p.total})</span>
-        <button class="btn btn-outline" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">Next</button>
+        <button class="btn btn-outline btn-sm" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">Next</button>
       `;
       document.getElementById(`${id}_p`).onclick = () => fn(p.page - 1);
       document.getElementById(`${id}_n`).onclick = () => fn(p.page + 1);

@@ -7,7 +7,7 @@ const router = express.Router();
 
 router.use(authenticate, requireRole("buyer", "farmer"));
 
-// Conversation threads involving current user
+// Conversation threads involving current user (includes peer phone for 1-tap Call)
 router.get("/threads", async (req, res) => {
   try {
     const { rows } = await query(
@@ -17,6 +17,7 @@ router.get("/threads", async (req, res) => {
          l.price_per_kg,
          CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END AS other_user_id,
          u.full_name AS other_user_name,
+         u.phone AS other_user_phone,
          u.role AS other_user_role,
          m.message AS last_message,
          m.offer_price AS last_offer_price,
@@ -36,22 +37,32 @@ router.get("/threads", async (req, res) => {
   }
 });
 
-// Messages for a specific listing & peer
+// Messages for a specific listing & peer + peer phone contact details
 router.get("/messages/:listingId/:otherUserId", async (req, res) => {
   try {
     const listingId = Number(req.params.listingId);
     const otherUserId = Number(req.params.otherUserId);
 
-    const { rows } = await query(
-      `SELECT m.*, s.full_name AS sender_name
-       FROM chat_messages m
-       JOIN users s ON s.id = m.sender_id
-       WHERE m.listing_id = $1
-         AND ((m.sender_id = $2 AND m.receiver_id = $3) OR (m.sender_id = $3 AND m.receiver_id = $2))
-       ORDER BY m.created_at ASC`,
-      [listingId, req.user.id, otherUserId]
-    );
-    res.json({ messages: rows });
+    const [msgRes, peerRes] = await Promise.all([
+      query(
+        `SELECT m.*, s.full_name AS sender_name
+         FROM chat_messages m
+         JOIN users s ON s.id = m.sender_id
+         WHERE m.listing_id = $1
+           AND ((m.sender_id = $2 AND m.receiver_id = $3) OR (m.sender_id = $3 AND m.receiver_id = $2))
+         ORDER BY m.created_at ASC`,
+        [listingId, req.user.id, otherUserId]
+      ),
+      query(
+        "SELECT id, full_name, phone, role FROM users WHERE id = $1",
+        [otherUserId]
+      ),
+    ]);
+
+    res.json({
+      messages: msgRes.rows,
+      peer: peerRes.rows[0] || null,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

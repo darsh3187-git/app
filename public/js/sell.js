@@ -2,6 +2,17 @@ let mediaStream = null;
 let capturedBase64 = "";
 let farmerUser = null;
 
+const TRASH_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   farmerUser = await requireUserSession(["farmer"]);
   if (!farmerUser) return;
@@ -78,7 +89,6 @@ function captureLiveSnapshot() {
   const ctx = canvas.getContext("2d");
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-  // Stamp live verification timestamp on the captured crop photo
   const stamp = `KrishiSetu LIVE | ${new Date().toLocaleString("en-IN")}`;
   ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
   ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
@@ -149,12 +159,12 @@ async function loadMyListings(page) {
           const badgeCls = l.status === "approved" ? "badge-green" : l.status === "rejected" ? "badge-red" : "badge-amber";
           return `
             <tr>
-              <td><strong>${l.crop_name}</strong></td>
-              <td>${l.quantity_kg} kg</td>
-              <td>&#8377;${l.price_per_kg}/kg</td>
-              <td><span class="badge ${badgeCls}">${l.status}</span></td>
-              <td class="muted">${l.admin_note || "-"}</td>
-              <td><button class="btn btn-danger" style="padding:4px 8px;font-size:0.8rem;" onclick="deleteListing(${l.id})">Delete</button></td>
+              <td><strong>${esc(l.crop_name)}</strong></td>
+              <td>${esc(l.quantity_kg)} kg</td>
+              <td>&#8377;${esc(l.price_per_kg)}/kg</td>
+              <td><span class="badge ${badgeCls}">${esc(l.status)}</span></td>
+              <td class="muted">${esc(l.admin_note || "-")}</td>
+              <td><button class="btn btn-danger btn-sm" onclick="deleteListing(${Number(l.id)})">${TRASH_SVG}<span>Delete</span></button></td>
             </tr>`;
         })
         .join("");
@@ -178,19 +188,20 @@ async function loadIncomingOrders(page) {
     const data = await apiFetch(`/api/orders/mine?page=${page}`);
     const tbody = document.getElementById("incomingOrdersBody");
     if (!data.items.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="muted">No orders received yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">No orders received yet.</td></tr>`;
     } else {
       tbody.innerHTML = data.items
         .map(
           (o) => `
           <tr>
-            <td>#${o.id}</td>
-            <td>${o.crop_name} (${o.quantity_kg} kg)</td>
-            <td>&#8377;${o.total_amount}</td>
-            <td>${o.buyer_name} (${o.buyer_phone})</td>
-            <td>${o.delivery_address}</td>
+            <td>#${Number(o.id)}</td>
+            <td>${esc(o.crop_name)} (${esc(o.quantity_kg)} kg)</td>
+            <td>&#8377;${esc(o.total_amount)}</td>
+            <td>${esc(o.buyer_name)}</td>
+            <td>${buildCallButton(o.buyer_phone, "Call Buyer", "btn-sm")}</td>
+            <td>${esc(o.delivery_address)}</td>
             <td>
-              <select onchange="updateOrderStatus(${o.id}, this.value)">
+              <select onchange="updateOrderStatus(${Number(o.id)}, this.value)">
                 ${["confirmed", "packed", "in_transit", "delivered"]
                   .map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`)
                   .join("")}
@@ -220,9 +231,9 @@ function renderPager(id, p, fn) {
   const el = document.getElementById(id);
   if (!el || !p) return;
   el.innerHTML = `
-    <button class="btn btn-outline" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">Prev</button>
+    <button class="btn btn-outline btn-sm" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">Prev</button>
     <span class="muted">Page ${p.page} / ${p.totalPages}</span>
-    <button class="btn btn-outline" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">Next</button>
+    <button class="btn btn-outline btn-sm" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">Next</button>
   `;
   document.getElementById(`${id}_p`).onclick = () => fn(p.page - 1);
   document.getElementById(`${id}_n`).onclick = () => fn(p.page + 1);

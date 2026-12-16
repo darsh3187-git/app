@@ -4,6 +4,15 @@ const stops = [
   { label: "KR Market", lat: 12.9634, lng: 77.5775, load_kg: 300 },
 ];
 
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   const user = await requireUserSession(["buyer", "farmer"]);
   if (!user) return;
@@ -20,10 +29,10 @@ function renderStops() {
     .map(
       (s, i) => `
       <tr>
-        <td>${s.label}</td>
-        <td>${s.lat}, ${s.lng}</td>
-        <td>${s.load_kg} kg</td>
-        <td><button class="btn btn-danger" style="padding:4px 8px;font-size:0.8rem;" onclick="removeStop(${i})">Remove</button></td>
+        <td>${esc(s.label)}</td>
+        <td>${esc(s.lat)}, ${esc(s.lng)}</td>
+        <td>${esc(s.load_kg)} kg</td>
+        <td><button class="btn btn-danger btn-sm" onclick="removeStop(${i})">Remove</button></td>
       </tr>`
     )
     .join("");
@@ -75,7 +84,7 @@ async function runOptimizer() {
           <div class="card" style="background:#f9fcfa;">
             <strong>Trip #${t.trip_number}</strong> — Load: ${t.total_load_kg} kg | Distance: ${t.distance_km} km
             <ol style="margin:8px 0 0 20px;">
-              ${t.stops.map((st) => `<li>${st.label} (${st.load_kg} kg, +${st.leg_km} km)</li>`).join("")}
+              ${t.stops.map((st) => `<li>${esc(st.label)} (${st.load_kg} kg, +${st.leg_km} km)</li>`).join("")}
             </ol>
           </div>`
         )
@@ -98,11 +107,11 @@ async function loadTransporters() {
       .map(
         (t) => `
         <tr>
-          <td><strong>${t.name}</strong></td>
-          <td>${t.phone}</td>
-          <td>${t.vehicle_type}</td>
-          <td>${t.capacity_kg} kg</td>
-          <td>${t.base_location} (&#8377;${t.rate_per_km}/km)</td>
+          <td><strong>${esc(t.name)}</strong></td>
+          <td>${buildCallButton(t.phone, "Call", "btn-sm")}</td>
+          <td>${esc(t.vehicle_type)}</td>
+          <td>${esc(t.capacity_kg)} kg</td>
+          <td>${esc(t.base_location)} (&#8377;${esc(t.rate_per_km)}/km)</td>
         </tr>`
       )
       .join("");

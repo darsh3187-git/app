@@ -4,6 +4,9 @@ let selectedListing = null;
 let currentUser = null;
 const listingsById = {};
 
+const BAG_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+const CHAT_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+
 function esc(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -44,6 +47,7 @@ async function loadMarketplace(page) {
         .map((item) => {
           listingsById[item.id] = item;
           const harvestDate = String(item.harvest_date || "").slice(0, 10);
+          const chatUrl = `chat.html?listingId=${Number(item.id)}&peerId=${Number(item.farmer_id)}&crop=${encodeURIComponent(item.crop_name)}&phone=${encodeURIComponent(item.farmer_phone || "")}`;
           return `
             <div class="crop-card">
               <img src="${item.live_photo_base64}" alt="${esc(item.crop_name)}" />
@@ -55,10 +59,11 @@ async function loadMarketplace(page) {
                 <div class="muted">${esc(item.category)} &bull; ${esc(item.location_name)}</div>
                 <div><strong>&#8377;${esc(item.price_per_kg)}/kg</strong> (Bulk &ge;${esc(item.bulk_min_kg)}kg: &#8377;${esc(item.bulk_price_per_kg)}/kg)</div>
                 <div class="muted">Stock: <strong>${esc(item.quantity_kg)} kg</strong> &bull; Harvest: ${esc(harvestDate)}</div>
-                <div class="muted">Farmer: ${esc(item.farmer_name)} ${item.seller_verified ? '<span class="badge badge-amber">KYC Verified</span>' : ''}</div>
-                <div class="inline-row" style="margin-top:auto; padding-top:8px;">
-                  ${currentUser.role === "buyer" ? `<button class="btn" style="flex:1;" onclick="openOrderModalById(${Number(item.id)})">Buy Now</button>` : ''}
-                  <a class="btn btn-amber" href="chat.html?listingId=${Number(item.id)}&peerId=${Number(item.farmer_id)}&crop=${encodeURIComponent(item.crop_name)}">Negotiate</a>
+                <div class="muted">Farmer: ${esc(item.farmer_name)} ${item.seller_verified ? '<span class="badge badge-amber">KYC Verified</span>' : ""}</div>
+                <div class="card-actions">
+                  ${currentUser.role === "buyer" ? `<button class="btn" onclick="openOrderModalById(${Number(item.id)})">${BAG_SVG}<span>Buy</span></button>` : ""}
+                  <a class="btn btn-amber" href="${chatUrl}">${CHAT_SVG}<span>Chat</span></a>
+                  ${buildCallButton(item.farmer_phone, "Call")}
                 </div>
               </div>
             </div>
@@ -118,7 +123,7 @@ async function loadMyOrders(page) {
     const data = await apiFetch(`/api/orders/mine?page=${page}`);
     const tbody = document.getElementById("myOrdersBody");
     if (!data.items.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="muted">No orders placed yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">No orders placed yet.</td></tr>`;
     } else {
       tbody.innerHTML = data.items
         .map(
@@ -130,6 +135,7 @@ async function loadMyOrders(page) {
             <td>&#8377;${esc(o.total_amount)}</td>
             <td>${esc(o.farmer_name)}</td>
             <td><span class="badge badge-green">${esc(o.status)}</span></td>
+            <td>${buildCallButton(o.farmer_phone, "Call Farmer", "btn-sm")}</td>
           </tr>`
         )
         .join("");
@@ -142,9 +148,9 @@ function renderPagination(containerId, p, fn) {
   const el = document.getElementById(containerId);
   if (!el || !p) return;
   el.innerHTML = `
-    <button class="btn btn-outline" ${p.page <= 1 ? "disabled" : ""} id="${containerId}_prev">Prev</button>
+    <button class="btn btn-outline btn-sm" ${p.page <= 1 ? "disabled" : ""} id="${containerId}_prev">Prev</button>
     <span class="muted">Page ${p.page} of ${p.totalPages} (${p.total} items)</span>
-    <button class="btn btn-outline" ${p.page >= p.totalPages ? "disabled" : ""} id="${containerId}_next">Next</button>
+    <button class="btn btn-outline btn-sm" ${p.page >= p.totalPages ? "disabled" : ""} id="${containerId}_next">Next</button>
   `;
   const prev = document.getElementById(`${containerId}_prev`);
   const next = document.getElementById(`${containerId}_next`);
