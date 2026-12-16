@@ -21,9 +21,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 function switchTab(tabName) {
   hideAlert("authAlert");
-  ["login", "signup", "reset"].forEach((t) => {
-    document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== tabName);
-    document.getElementById(`tab-${t}`).classList.toggle("active", t === tabName);
+  ["login", "signup", "reset"].forEach((tab) => {
+    document.getElementById(`panel-${tab}`).classList.toggle("hidden", tab !== tabName);
+    document.getElementById(`tab-${tab}`).classList.toggle("active", tab === tabName);
   });
 }
 
@@ -32,7 +32,7 @@ function bindAuthHandlers() {
   document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideAlert("authAlert");
-    const btn = e.target.querySelector("button[type='submit']");
+    const btn = e.currentTarget.querySelector("button[type='submit']");
     btn.disabled = true;
     try {
       const data = await apiFetch("/api/auth/login", {
@@ -55,7 +55,7 @@ function bindAuthHandlers() {
   // Send Signup OTP via TextBee
   document.getElementById("sendSignupOtpBtn").addEventListener("click", async (e) => {
     hideAlert("authAlert");
-    const btn = e.target;
+    const btn = e.currentTarget;
     const phone = document.getElementById("signupPhone").value.trim();
     if (!phone) return showAlert("authAlert", "Enter your 10-digit mobile number first.", "error");
     btn.disabled = true;
@@ -76,7 +76,7 @@ function bindAuthHandlers() {
   document.getElementById("signupForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideAlert("authAlert");
-    const btn = e.target.querySelector("button[type='submit']");
+    const btn = e.currentTarget.querySelector("button[type='submit']");
     btn.disabled = true;
     try {
       const data = await apiFetch("/api/auth/signup", {
@@ -103,7 +103,7 @@ function bindAuthHandlers() {
   // Send Password Reset OTP via TextBee
   document.getElementById("sendResetOtpBtn").addEventListener("click", async (e) => {
     hideAlert("authAlert");
-    const btn = e.target;
+    const btn = e.currentTarget;
     const phone = document.getElementById("resetPhone").value.trim();
     if (!phone) return showAlert("authAlert", "Enter your registered mobile number first.", "error");
     btn.disabled = true;
@@ -124,7 +124,7 @@ function bindAuthHandlers() {
   document.getElementById("resetForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideAlert("authAlert");
-    const btn = e.target.querySelector("button[type='submit']");
+    const btn = e.currentTarget.querySelector("button[type='submit']");
     btn.disabled = true;
     try {
       const res = await apiFetch("/api/auth/change-password", {
@@ -135,8 +135,7 @@ function bindAuthHandlers() {
           newPassword: document.getElementById("resetNewPassword").value,
         }),
       });
-      showAlert("authAlert", res.message, "success");
-      e.target.reset();
+      e.currentTarget.reset();
       switchTab("login");
       showAlert("authAlert", res.message, "success");
     } catch (err) {

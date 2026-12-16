@@ -1,9 +1,14 @@
+let lastForecastData = null;
+
 document.addEventListener("DOMContentLoaded", async () => {
   const user = await requireUserSession(["buyer", "farmer"]);
   if (!user) return;
   document.getElementById("forecastForm").addEventListener("submit", (e) => {
     e.preventDefault();
     loadForecast();
+  });
+  window.addEventListener("krishisetu:langchange", () => {
+    if (lastForecastData) renderForecast(lastForecastData);
   });
   loadForecast();
 });
@@ -14,29 +19,34 @@ async function loadForecast() {
   const horizon = document.getElementById("fcHorizon").value;
   try {
     const data = await apiFetch(`/api/forecast?crop=${crop}&horizon=${horizon}`);
-    document.getElementById("fcKpis").innerHTML = `
-      <div class="kpi"><div class="label">Total Expected Demand</div><div class="value">${data.metrics.expected_total_kg} kg</div></div>
-      <div class="kpi"><div class="label">Peak Day</div><div class="value">${data.metrics.peak_date}</div></div>
-      <div class="kpi"><div class="label">Peak Volume</div><div class="value">${data.metrics.peak_kg} kg</div></div>
-      <div class="kpi"><div class="label">Model Error (MAPE)</div><div class="value">${data.metrics.mape_percent}%</div></div>
-    `;
-    document.getElementById("fcRecommendation").textContent = `${data.recommendation} (${data.model})`;
-    renderSvgChart(data.forecasts);
-
-    document.getElementById("fcTableBody").innerHTML = data.forecasts
-      .map(
-        (f) => `
-        <tr>
-          <td>Day ${f.day}</td>
-          <td>${f.date}</td>
-          <td><strong>${f.predicted_kg} kg</strong></td>
-          <td class="muted">${f.lower_90} – ${f.upper_90} kg</td>
-        </tr>`
-      )
-      .join("");
+    lastForecastData = data;
+    renderForecast(data);
   } catch (err) {
     showAlert("fcAlert", err.message, "error");
   }
+}
+
+function renderForecast(data) {
+  document.getElementById("fcKpis").innerHTML = `
+    <div class="kpi"><div class="label">${t("th_pred")}</div><div class="value">${data.metrics.expected_total_kg} kg</div></div>
+    <div class="kpi"><div class="label">${t("th_date")} (Peak)</div><div class="value">${data.metrics.peak_date}</div></div>
+    <div class="kpi"><div class="label">Peak</div><div class="value">${data.metrics.peak_kg} kg</div></div>
+    <div class="kpi"><div class="label">MAPE</div><div class="value">${data.metrics.mape_percent}%</div></div>
+  `;
+  document.getElementById("fcRecommendation").textContent = `${data.recommendation} (${data.model})`;
+  renderSvgChart(data.forecasts);
+
+  document.getElementById("fcTableBody").innerHTML = data.forecasts
+    .map(
+      (f) => `
+      <tr>
+        <td>${t("th_day")} ${f.day}</td>
+        <td>${f.date}</td>
+        <td><strong>${f.predicted_kg} kg</strong></td>
+        <td class="muted">${f.lower_90} – ${f.upper_90} kg</td>
+      </tr>`
+    )
+    .join("");
 }
 
 function renderSvgChart(points) {

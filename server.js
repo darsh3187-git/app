@@ -15,7 +15,6 @@ const forecastRoutes = require("./routes/forecast.routes");
 
 const app = express();
 
-// Allow Capacitor Android WebView (https://localhost, capacitor://localhost) & browser origins
 const allowedOrigins = new Set([
   "https://localhost",
   "http://localhost",
@@ -39,13 +38,24 @@ app.use(
   })
 );
 
-// 10MB JSON limit for timestamped WebRTC live camera crop snapshots
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+// 15MB limit to support Aadhaar / Vehicle / DL / Live Camera photo uploads cleanly
+app.use(express.json({ limit: "15mb" }));
+app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
-// Serve static files cleanly for direct browser access
+// Serve static UI with no-store for HTML/CSS/JS so updates always appear immediately
 const publicDir = path.join(__dirname, "public");
-app.use(express.static(publicDir));
+app.use(
+  express.static(publicDir, {
+    etag: false,
+    setHeaders(res, filePath) {
+      if (/\.(html|css|js)$/i.test(filePath)) {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("Expires", "0");
+      }
+    },
+  })
+);
 
 // Mount modular API routes
 app.use("/", healthRoutes);
@@ -59,6 +69,7 @@ app.use("/api/forecast", forecastRoutes);
 
 // Root fallback
 app.get("/", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   res.sendFile(path.join(publicDir, "index.html"));
 });
 
@@ -66,7 +77,7 @@ async function startServer() {
   validateConfig();
   await initDatabase();
   app.listen(config.port, "0.0.0.0", () => {
-    console.log(`[KrishiSetu] Server running on port ${config.port}`);
+    console.log(`[KrishiSetu V3] Server running on port ${config.port}`);
   });
 }
 
