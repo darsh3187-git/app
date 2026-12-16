@@ -8,7 +8,7 @@ const { issuePersistentSession } = require("./auth.routes");
 
 const router = express.Router();
 
-// Dedicated Admin Login (separate from Buyer/Farmer login)
+// Dedicated Admin Login
 router.post("/login", async (req, res) => {
   try {
     const { phone, password, deviceLabel = "Admin Portal" } = req.body || {};
@@ -43,16 +43,16 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// Protect all routes below strictly for Admin role
 router.use(authenticate, requireRole("admin"));
 
 router.get("/stats", async (req, res) => {
   try {
-    const [usersRes, listingsRes, ordersRes] = await Promise.all([
+    const [usersRes, listingsRes, ordersRes, trRes] = await Promise.all([
       query(
         `SELECT
            COUNT(*) FILTER (WHERE role = 'farmer')::int AS farmers,
-           COUNT(*) FILTER (WHERE role = 'buyer')::int AS buyers
+           COUNT(*) FILTER (WHERE role = 'buyer')::int AS buyers,
+           COUNT(*) FILTER (WHERE role = 'farmer' AND verification_status = 'pending')::int AS pending_sellers
          FROM users`
       ),
       query(
@@ -68,15 +68,105 @@ router.get("/stats", async (req, res) => {
            COALESCE(SUM(total_amount), 0)::numeric(12,2) AS gross_volume_inr
          FROM orders WHERE status <> 'cancelled'`
       ),
+      query(
+        `SELECT COUNT(*) FILTER (WHERE verification_status = 'pending')::int AS pending_transporters
+         FROM transporters`
+      ),
     ]);
 
     res.json({
       ...usersRes.rows[0],
       ...listingsRes.rows[0],
       ...ordersRes.rows[0],
+      ...trRes.rows[0],
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Seller Aadhaar Verification Queue
+router.get("/verifications", async (req, res) => {
+  try {
+    const status = ["pending", "approved", "rejected"].includes(req.query.status)
+      ? req.query.status
+      : "pending";
+    const { rows } = await query(
+      `SELECT id, full_name, phone, village_city, seller_verified,
+              verification_status, verification_note, aadhaar_photo_base64, updated_at
+       FROM users
+       WHERE role = 'farmer' AND verification_status = $1
+       ORDER BY updated_at DESC
+       LIMIT 30`,
+      [status]
+    );
+    res.json({ items: rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/verifications/:id/approve", async (req, res) => {
+  try {
+    const { note = "Aadhaar verified by Admin" } = req.body || {};
+    const { rows } = await query(
+      `UPDATE users
+       SET seller_verified = TRUE, verification_status = 'approved', verification_note = $1, updated_at = NOW()
+       WHERE id = $2 AND role = 'farmer'
+       RETURNING id, full_name, seller_verified, verification_status`,
+      [String(note).slice(0, 250), Number(req.params.id)]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Seller not found." });
+    res.json({ success: true, seller: rows[0] });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.post("/verifications/:id/reject", async (req, res) => {
+  try {
+    const { note = "Aadhaar photo unclear — please re-upload" } = req.body || {};
+    const { rows } = await query(
+      `UPDATE users
+       SET seller_verified = FALSE, verification_status = 'rejected', verification_note = $1, updated_at = NOW()
+       WHERE id = $2 AND role = 'farmer'
+       RETURNING id, full_name, seller_verified, verification_status`,
+      [String(note).slice(0, 250), Number(req.params.id)]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Seller not found." });
+    res.json({ success: true, seller: rows[0] });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Transporter Vehicle & DL Document Verification Queue
+router.get("/transporters", async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT * FROM transporters ORDER BY created_at DESC LIMIT 30`
+    );
+    res.json({ items: rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/transporters/:id/:action", async (req, res) => {
+  try {
+    const action = req.params.action;
+    if (!["approve", "reject"].includes(action)) {
+      return res.status(400).json({ error: "Invalid action." });
+    }
+    const status = action === "approve" ? "approved" : "rejected";
+    const { rows } = await query(
+      "UPDATE transporters SET verification_status = $1 WHERE id = $2 RETURNING id, name, verification_status",
+      [status, Number(req.params.id)]
+    );
+    if (!rows.length) return res.status(404).json({ error: "Transporter not found." });
+    res.json({ success: true, transporter: rows[0] });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 
@@ -151,7 +241,7 @@ router.get("/users", async (req, res) => {
     const total = countRes.rows[0].total;
 
     const { rows } = await query(
-      `SELECT id, full_name, phone, role, village_city, seller_verified, created_at
+      `SELECT id, full_name, phone, role, village_city, seller_verified, verification_status, created_at
        FROM users
        WHERE role <> 'admin'
        ORDER BY created_at DESC

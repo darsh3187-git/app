@@ -7,7 +7,6 @@ const router = express.Router();
 
 router.use(authenticate, requireRole("buyer", "farmer"));
 
-// Conversation threads involving current user (includes peer phone for 1-tap Call)
 router.get("/threads", async (req, res) => {
   try {
     const { rows } = await query(
@@ -37,7 +36,6 @@ router.get("/threads", async (req, res) => {
   }
 });
 
-// Messages for a specific listing & peer + peer phone contact details
 router.get("/messages/:listingId/:otherUserId", async (req, res) => {
   try {
     const listingId = Number(req.params.listingId);
@@ -53,10 +51,7 @@ router.get("/messages/:listingId/:otherUserId", async (req, res) => {
          ORDER BY m.created_at ASC`,
         [listingId, req.user.id, otherUserId]
       ),
-      query(
-        "SELECT id, full_name, phone, role FROM users WHERE id = $1",
-        [otherUserId]
-      ),
+      query("SELECT id, full_name, phone, role FROM users WHERE id = $1", [otherUserId]),
     ]);
 
     res.json({
@@ -68,7 +63,6 @@ router.get("/messages/:listingId/:otherUserId", async (req, res) => {
   }
 });
 
-// Send negotiation message
 router.post("/messages", async (req, res) => {
   try {
     const { listingId, receiverId, message, offerPrice = null } = req.body || {};

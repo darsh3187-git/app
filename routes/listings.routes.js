@@ -5,7 +5,7 @@ const { requireRole } = require("../middleware/roleGuard");
 
 const router = express.Router();
 
-// Approved marketplace listings (paginated 10 per page)
+// Approved marketplace listings (10 per page)
 router.get("/", authenticate, async (req, res) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -81,9 +81,18 @@ router.get("/mine", authenticate, requireRole("farmer"), async (req, res) => {
   }
 });
 
-// Create listing (Farmer only, strictly requires live camera photo)
+// Create listing (requires verified Aadhaar seller + mandatory live camera photo)
 router.post("/", authenticate, requireRole("farmer"), async (req, res) => {
   try {
+    if (!req.user.seller_verified) {
+      return res.status(403).json({
+        error:
+          req.user.verification_status === "pending"
+            ? "Your Aadhaar verification is pending Admin approval. You can post crops once approved."
+            : "Seller verification required: please upload your Aadhaar card photo in Profile or above before selling.",
+      });
+    }
+
     const {
       cropName,
       category = "Vegetables",

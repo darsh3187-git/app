@@ -23,7 +23,7 @@ function updateHeaderCallButton(phone, name = "") {
     return;
   }
   btn.href = `tel:${clean}`;
-  label.textContent = name ? `Call ${name}` : `Call ${clean}`;
+  label.textContent = name ? `${t("btn_call")} ${name}` : `${t("btn_call")} ${clean}`;
   btn.classList.remove("hidden");
 }
 
@@ -35,15 +35,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (params.get("listingId") && params.get("peerId")) {
     activeListingId = Number(params.get("listingId"));
     activePeerId = Number(params.get("peerId"));
-    document.getElementById("chatHeader").textContent = `Negotiating: ${params.get("crop") || "Listing #" + activeListingId}`;
-    if (params.get("phone")) {
-      updateHeaderCallButton(params.get("phone"));
-    }
+    document.getElementById("chatHeader").textContent = `${params.get("crop") || "Listing #" + activeListingId}`;
+    if (params.get("phone")) updateHeaderCallButton(params.get("phone"));
     loadMessages();
   }
 
   loadThreads();
   document.getElementById("chatForm").addEventListener("submit", sendMessage);
+  window.addEventListener("krishisetu:langchange", () => {
+    loadThreads();
+    if (activeListingId && activePeerId) loadMessages();
+  });
   pollTimer = setInterval(() => {
     if (activeListingId && activePeerId) loadMessages();
   }, 5000);
@@ -54,21 +56,21 @@ async function loadThreads() {
     const { threads } = await apiFetch("/api/chat/threads");
     const list = document.getElementById("threadList");
     if (!threads.length) {
-      list.innerHTML = `<div class="muted">No active chats yet. Open any crop in Marketplace and tap Chat.</div>`;
+      list.innerHTML = `<div class="muted">${t("empty_threads")}</div>`;
       return;
     }
     list.innerHTML = threads
-      .map((t) => {
-        const key = `${t.listing_id}_${t.other_user_id}`;
-        threadsByKey[key] = t;
+      .map((tItem) => {
+        const key = `${tItem.listing_id}_${tItem.other_user_id}`;
+        threadsByKey[key] = tItem;
         return `
         <div class="card" style="padding:10px; margin-bottom:8px;">
           <div class="inline-row" style="justify-content:space-between; gap:8px;">
             <div style="cursor:pointer; flex:1;" onclick="selectThreadByKey('${key}')">
-              <strong>${esc(t.crop_name)}</strong> &bull; <span class="muted">${esc(t.other_user_name)}</span>
-              <div class="muted">${esc(t.last_message)}</div>
+              <strong>${esc(tItem.crop_name)}</strong> &bull; <span class="muted">${esc(tItem.other_user_name)}</span>
+              <div class="muted">${esc(tItem.last_message)}</div>
             </div>
-            ${buildCallButton(t.other_user_phone, "Call", "btn-sm")}
+            ${buildCallButton(tItem.other_user_phone, "btn_call", "btn-sm")}
           </div>
         </div>`;
       })
@@ -77,12 +79,12 @@ async function loadThreads() {
 }
 
 function selectThreadByKey(key) {
-  const t = threadsByKey[key];
-  if (!t) return;
-  activeListingId = Number(t.listing_id);
-  activePeerId = Number(t.other_user_id);
-  document.getElementById("chatHeader").textContent = `${t.crop_name} — ${t.other_user_name}`;
-  updateHeaderCallButton(t.other_user_phone, t.other_user_name);
+  const tItem = threadsByKey[key];
+  if (!tItem) return;
+  activeListingId = Number(tItem.listing_id);
+  activePeerId = Number(tItem.other_user_id);
+  document.getElementById("chatHeader").textContent = `${tItem.crop_name} — ${tItem.other_user_name}`;
+  updateHeaderCallButton(tItem.other_user_phone, tItem.other_user_name);
   loadMessages();
 }
 
@@ -96,7 +98,7 @@ async function loadMessages() {
     const messages = data.messages || [];
     const box = document.getElementById("chatBox");
     if (!messages.length) {
-      box.innerHTML = `<div class="muted">Start price &amp; quantity negotiation below, or tap Call above to speak directly.</div>`;
+      box.innerHTML = `<div class="muted">${t("empty_msgs")}</div>`;
       return;
     }
     box.innerHTML = messages
@@ -105,7 +107,7 @@ async function loadMessages() {
         return `
           <div class="msg ${mine ? "me" : "them"}">
             <div>${esc(m.message)}</div>
-            ${m.offer_price ? `<div style="font-size:0.8rem;opacity:0.9;">Offered: &#8377;${esc(m.offer_price)}/kg</div>` : ""}
+            ${m.offer_price ? `<div style="font-size:0.8rem;opacity:0.9;">&#8377;${esc(m.offer_price)}/kg</div>` : ""}
           </div>`;
       })
       .join("");
@@ -116,7 +118,7 @@ async function loadMessages() {
 async function sendMessage(e) {
   e.preventDefault();
   if (!activeListingId || !activePeerId) {
-    return showAlert("chatAlert", "Select a conversation or open Chat from Marketplace first.", "error");
+    return showAlert("chatAlert", "Select a conversation or open Chat from Market first.", "error");
   }
   hideAlert("chatAlert");
   const msgInput = document.getElementById("chatMessage");

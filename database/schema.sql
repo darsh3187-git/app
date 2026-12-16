@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
   village_city VARCHAR(120) DEFAULT '',
   seller_verified BOOLEAN NOT NULL DEFAULT FALSE,
   seller_kyc_hash TEXT,
+  aadhaar_photo_base64 TEXT,
+  verification_status VARCHAR(20) NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified', 'pending', 'approved', 'rejected')),
+  verification_note TEXT DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -88,6 +91,9 @@ CREATE TABLE IF NOT EXISTS transporters (
   base_location VARCHAR(120) NOT NULL,
   base_lat NUMERIC(9, 6) DEFAULT 12.9716,
   base_lng NUMERIC(9, 6) DEFAULT 77.5946,
+  vehicle_photo_base64 TEXT,
+  dl_photo_base64 TEXT,
+  verification_status VARCHAR(20) NOT NULL DEFAULT 'pending',
   available BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

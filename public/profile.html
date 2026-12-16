@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KrishiSetu — Profile</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body class="has-bottom-nav">
+  <header class="topbar">
+    <a class="brand" href="marketplace.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span data-i18n="app_name">KrishiSetu</span>
+    </a>
+    <div class="top-actions">
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button type="button" onclick="logoutUser()"><svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="11" height="18" rx="2" fill="#FADBD8" stroke="#E74C3C" stroke-width="1.6"/><path d="M14 12h7m0 0l-3-3m3 3l-3 3" stroke="#E74C3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="logout">Logout</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 style="margin-bottom:12px;" data-i18n="prof_title">My Profile &amp; Verification</h2>
+    <div id="profileAlert" class="alert"></div>
+
+    <!-- Account Summary Card -->
+    <div class="card">
+      <div class="inline-row" style="gap:14px; flex-wrap:wrap;">
+        <div id="profileAvatar" class="profile-avatar">K</div>
+        <div style="flex:1; min-width:180px;">
+          <h3 id="profNameHeading">-</h3>
+          <div id="profPhoneLine" class="muted"></div>
+          <div id="profBadges" class="inline-row" style="margin-top:6px; flex-wrap:wrap;"></div>
+        </div>
+      </div>
+      <div class="kpi-grid" style="margin-top:14px; margin-bottom:0;">
+        <div class="kpi">
+          <div class="label" data-i18n="lbl_total_orders">Total Orders</div>
+          <div class="value" id="statOrders">0</div>
+        </div>
+        <div class="kpi" data-role="farmer-only">
+          <div class="label" data-i18n="lbl_total_listings">My Crop Listings</div>
+          <div class="value" id="statListings">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buyer -> Seller Upgrade Card (visible only to Buyers) -->
+    <div id="upgradeCard" class="card hidden" style="border:2px solid #f59e0b; background:#fffbeb;">
+      <div class="inline-row" style="margin-bottom:8px;">
+        <svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#F59E0B" stroke="#B45309" stroke-width="1.5"/><path d="M12 16V8m0 0l-3.5 3.5M12 8l3.5 3.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3 data-i18n="prof_upgrade_title">Want to Sell Crops on KrishiSetu?</h3>
+      </div>
+      <p class="muted" style="margin-bottom:12px;" data-i18n="prof_upgrade_desc">
+        Upgrade your Buyer account to a Seller (Farmer) account with one tap. After upgrading, upload your Aadhaar card photo for Admin verification.
+      </p>
+      <button id="upgradeSellerBtn" type="button" class="btn btn-amber btn-full">
+        <svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#F59E0B" stroke="#B45309" stroke-width="1.5"/><path d="M12 16V8m0 0l-3.5 3.5M12 8l3.5 3.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_upgrade_seller">Upgrade Account to Seller</span>
+      </button>
+    </div>
+
+    <!-- Seller Aadhaar Photo Verification Card (visible to Farmers/Sellers) -->
+    <div id="aadhaarCard" class="card hidden">
+      <div class="inline-row" style="margin-bottom:8px;">
+        <svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="2" y="4.5" width="20" height="15" rx="2.5" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/><circle cx="8" cy="11" r="2.2" fill="#1B5E36"/><path d="M5 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2" fill="#1B5E36"/><line x1="13" y1="9.5" x2="19" y2="9.5" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/><line x1="13" y1="13" x2="18" y2="13" stroke="#EA580C" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <h3 data-i18n="prof_aadhaar_title">Seller Verification (Aadhaar Card Photo)</h3>
+      </div>
+      <p class="muted" style="margin-bottom:10px;" data-i18n="prof_aadhaar_desc">
+        Upload a clear photo of your Aadhaar card. Admin will verify it so you can publish crop listings.
+      </p>
+      <div id="aadhaarStatusBox" class="alert show info"></div>
+      <img id="aadhaarPreview" class="doc-preview hidden" alt="Aadhaar card preview" />
+
+      <form id="aadhaarForm" style="margin-top:12px;">
+        <div class="form-group">
+          <label for="aadhaarNumber" data-i18n="lbl_aadhaar_num">12-Digit Aadhaar Number (Optional, securely hashed)</label>
+          <input id="aadhaarNumber" type="text" inputmode="numeric" maxlength="12" data-i18n-placeholder="ph_aadhaar_num" placeholder="Optional 12-digit number" />
+        </div>
+        <div class="form-group">
+          <label for="aadhaarFile" data-i18n="lbl_aadhaar_pic">Aadhaar Card Photo (Required)</label>
+          <input id="aadhaarFile" type="file" accept="image/*" capture="environment" />
+        </div>
+        <button id="submitAadhaarBtn" type="submit" class="btn btn-full">
+          <svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/><path d="M12 16V8m0 0l-3.5 3.5M12 8l3.5 3.5" stroke="#1B5E36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_submit_aadhaar">Upload Aadhaar for Verification</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Edit Personal Details Card -->
+    <div class="card">
+      <h3 style="margin-bottom:10px;" data-i18n="prof_edit_title">Personal Details</h3>
+      <form id="editProfileForm">
+        <div class="form-group">
+          <label for="editName" data-i18n="lbl_fullname">Full Name</label>
+          <input id="editName" type="text" required />
+        </div>
+        <div class="form-group">
+          <label for="editLocation" data-i18n="lbl_location">Village / Town / City</label>
+          <input id="editLocation" type="text" />
+        </div>
+        <button type="submit" class="btn btn-full"><svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#2ECC71" stroke="#1B5E36" stroke-width="1.5"/><polyline points="7.5 12.5 10.8 15.5 16.5 9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_save_profile">Save Profile</span></button>
+      </form>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <a href="marketplace.html" class="bottom-nav-item"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M3 9l2-5h14l2 5H3z" fill="#FF9F43" stroke="#C86D14" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="9" width="16" height="11" rx="2" fill="#2ECC71" stroke="#1B5E36" stroke-width="1.5"/><path d="M9 13a3 3 0 0 0 6 0" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="nav_market">Market</span></a>
+    <a href="sell.html" class="bottom-nav-item" data-role="farmer-only"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="#F39C12" stroke="#A86400" stroke-width="1.5"/><circle cx="12" cy="13" r="4" fill="#FFF3CD" stroke="#1B5E36" stroke-width="1.6"/><circle cx="12" cy="13" r="1.6" fill="#2ECC71"/></svg><span data-i18n="nav_sell">Sell</span></a>
+    <a href="chat.html" class="bottom-nav-item"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M21 14a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9z" fill="#3498DB" stroke="#1B4F72" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8.5" cy="9.5" r="1.3" fill="#FFFFFF"/><circle cx="12.5" cy="9.5" r="1.3" fill="#FFFFFF"/><circle cx="16.5" cy="9.5" r="1.3" fill="#FFFFFF"/></svg><span data-i18n="nav_chat">Chat</span></a>
+    <a href="logistics.html" class="bottom-nav-item"><svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="1.5" y="4" width="13.5" height="11" rx="1.5" fill="#9B59B6" stroke="#5B2C6F" stroke-width="1.5"/><path d="M15 8h4l3 3.5V15h-7V8z" fill="#F1C40F" stroke="#9A7D0A" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="#2C3E50" stroke="#ECF0F1" stroke-width="1.2"/><circle cx="18" cy="17.5" r="2.5" fill="#2C3E50" stroke="#ECF0F1" stroke-width="1.2"/></svg><span data-i18n="nav_logistics">Transport</span></a>
+    <a href="forecast.html" class="bottom-nav-item"><svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="18" rx="3" fill="#E8F8F5" stroke="#16A085" stroke-width="1.5"/><polyline points="5 16 10 11 13.5 14 19 8" stroke="#E74C3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15 8 19 8 19 12" stroke="#E74C3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="nav_forecast">Forecast</span></a>
+    <a href="profile.html" class="bottom-nav-item active"><svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#FFEAA7" stroke="#D35400" stroke-width="1.5"/><circle cx="12" cy="9" r="3.3" fill="#E67E22"/><path d="M6.5 18.2c1.2-2.7 3.3-4 5.5-4s4.3 1.3 5.5 4" fill="#1B5E36"/></svg><span data-i18n="nav_profile">Profile</span></a>
+  </nav>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>

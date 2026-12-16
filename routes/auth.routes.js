@@ -18,14 +18,13 @@ async function issuePersistentSession(user, deviceLabel = "") {
      VALUES ($1, $2, $3, $4)`,
     [tokenId, user.id, user.role, String(deviceLabel).slice(0, 120)]
   );
-  // Persistent token: stays valid across app restarts until user explicitly calls /logout
   return jwt.sign(
     { tid: tokenId, uid: user.id, role: user.role },
     config.jwtSecret
   );
 }
 
-// 1. Send TextBee SMS OTP (mandatory for signup & password change)
+// 1. Send TextBee SMS OTP
 router.post("/send-otp", async (req, res) => {
   try {
     const { phone, purpose } = req.body || {};
@@ -57,7 +56,7 @@ router.post("/send-otp", async (req, res) => {
   }
 });
 
-// 2. User Signup (strictly enforces verified TextBee OTP)
+// 2. User Signup (strictly enforces TextBee OTP)
 router.post("/signup", async (req, res) => {
   try {
     const { fullName, phone, password, role = "buyer", villageCity = "", otp, deviceLabel = "" } = req.body || {};
@@ -78,11 +77,11 @@ router.post("/signup", async (req, res) => {
     const { rows } = await query(
       `INSERT INTO users (full_name, phone, password_hash, role, village_city)
        VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, full_name, phone, role, village_city, seller_verified`,
+       RETURNING id, full_name, phone, role, village_city, seller_verified, verification_status, verification_note`,
       [String(fullName).trim(), normalized, passwordHash, role, String(villageCity).trim()]
     );
 
-    const user = rows[0];
+    const user = { ...rows[0], has_aadhaar_photo: false };
     const token = await issuePersistentSession(user, deviceLabel);
     res.status(201).json({ token, user });
   } catch (err) {
@@ -93,7 +92,7 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-// 3. Farmer / Buyer Login (Admin accounts are blocked here and must use Admin Portal)
+// 3. Farmer / Buyer Login
 router.post("/login", async (req, res) => {
   try {
     const { phone, password, deviceLabel = "" } = req.body || {};
@@ -126,6 +125,9 @@ router.post("/login", async (req, res) => {
         role: user.role,
         village_city: user.village_city,
         seller_verified: user.seller_verified,
+        verification_status: user.verification_status,
+        verification_note: user.verification_note || "",
+        has_aadhaar_photo: Boolean(user.aadhaar_photo_base64),
       },
     });
   } catch (err) {
@@ -133,7 +135,7 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// 4. Change / Reset Password (strictly enforces verified TextBee OTP)
+// 4. Change / Reset Password (requires TextBee OTP)
 router.post("/change-password", async (req, res) => {
   try {
     const { phone, otp, newPassword } = req.body || {};
@@ -152,7 +154,6 @@ router.post("/change-password", async (req, res) => {
       "UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2",
       [hash, rows[0].id]
     );
-    // Revoke all old sessions after password change
     await query("UPDATE sessions SET revoked = TRUE WHERE user_id = $1", [rows[0].id]);
 
     res.json({
@@ -164,34 +165,126 @@ router.post("/change-password", async (req, res) => {
   }
 });
 
-// 5. Auto-login verification endpoint
+// 5. Current user info
 router.get("/me", authenticate, (req, res) => {
   res.json({ user: req.user });
 });
 
-// 6. Explicit Logout (revokes current persistent session in PostgreSQL)
-router.post("/logout", authenticate, async (req, res) => {
-  await query("UPDATE sessions SET revoked = TRUE WHERE token_id = $1", [req.tokenId]);
-  res.json({ success: true, message: "Logged out successfully." });
+// 6. Detailed Profile (includes counts + Aadhaar preview if uploaded)
+router.get("/profile", authenticate, requireRole("buyer", "farmer"), async (req, res) => {
+  try {
+    const [uRes, statsRes] = await Promise.all([
+      query(
+        `SELECT id, full_name, phone, role, village_city, seller_verified,
+                verification_status, verification_note, aadhaar_photo_base64, created_at
+         FROM users WHERE id = $1`,
+        [req.user.id]
+      ),
+      query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM listings WHERE farmer_id = $1) AS my_listings,
+           (SELECT COUNT(*)::int FROM orders WHERE buyer_id = $1 OR farmer_id = $1) AS my_orders`,
+        [req.user.id]
+      ),
+    ]);
+    res.json({
+      profile: uRes.rows[0],
+      stats: statsRes.rows[0],
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// 7. Farmer Seller KYC Verification (hashes ID reference; never stores raw sensitive ID)
-router.post("/verify-seller", authenticate, requireRole("farmer"), async (req, res) => {
+// 7. Update Profile (name & village/city)
+router.patch("/profile", authenticate, requireRole("buyer", "farmer"), async (req, res) => {
   try {
-    const { kycReference } = req.body || {};
-    const digits = String(kycReference || "").replace(/\D/g, "");
-    if (digits.length !== 12) {
-      return res.status(400).json({ error: "Enter a valid 12-digit verification number." });
+    const { fullName, villageCity } = req.body || {};
+    if (!fullName || String(fullName).trim().length < 2) {
+      return res.status(400).json({ error: "Please enter a valid full name." });
     }
-    const kycHash = crypto.createHash("sha256").update(digits + config.jwtSecret).digest("hex");
-    await query(
-      "UPDATE users SET seller_verified = TRUE, seller_kyc_hash = $1, updated_at = NOW() WHERE id = $2",
-      [kycHash, req.user.id]
+    const { rows } = await query(
+      `UPDATE users SET full_name = $1, village_city = $2, updated_at = NOW()
+       WHERE id = $3
+       RETURNING id, full_name, phone, role, village_city, seller_verified, verification_status, verification_note`,
+      [String(fullName).trim(), String(villageCity || "").trim(), req.user.id]
     );
-    res.json({ success: true, seller_verified: true });
+    res.json({ success: true, user: { ...rows[0], has_aadhaar_photo: req.user.has_aadhaar_photo } });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
+});
+
+// 8. Upgrade Buyer Account -> Seller (Farmer) from Profile Page
+router.post("/upgrade-to-seller", authenticate, requireRole("buyer"), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `UPDATE users SET role = 'farmer', updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, full_name, phone, role, village_city, seller_verified, verification_status, verification_note`,
+      [req.user.id]
+    );
+    await query("UPDATE sessions SET role = 'farmer' WHERE user_id = $1 AND revoked = FALSE", [req.user.id]);
+    const updatedUser = { ...rows[0], has_aadhaar_photo: req.user.has_aadhaar_photo };
+    const newToken = await issuePersistentSession(updatedUser, "Upgraded to Seller");
+    // Revoke old buyer token so clean farmer token is used
+    await query("UPDATE sessions SET revoked = TRUE WHERE token_id = $1", [req.tokenId]);
+
+    res.json({
+      success: true,
+      message: "Account upgraded to Seller! Please upload your Aadhaar photo to get verified and start selling.",
+      token: newToken,
+      user: updatedUser,
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// 9. Seller Verification — Upload Aadhaar Photo (required before selling)
+router.post("/verify-seller", authenticate, requireRole("farmer"), async (req, res) => {
+  try {
+    const { kycReference = "", aadhaarPhotoBase64 } = req.body || {};
+    if (!aadhaarPhotoBase64 || !String(aadhaarPhotoBase64).startsWith("data:image/")) {
+      return res.status(400).json({ error: "Please upload a clear photo of your Aadhaar card." });
+    }
+
+    let kycHash = null;
+    const digits = String(kycReference || "").replace(/\D/g, "");
+    if (digits.length > 0) {
+      if (digits.length !== 12) {
+        return res.status(400).json({ error: "Aadhaar number must be 12 digits (or leave blank and upload photo only)." });
+      }
+      kycHash = crypto.createHash("sha256").update(digits + config.jwtSecret).digest("hex");
+    }
+
+    const { rows } = await query(
+      `UPDATE users
+       SET aadhaar_photo_base64 = $1,
+           seller_kyc_hash = COALESCE($2, seller_kyc_hash),
+           seller_verified = FALSE,
+           verification_status = 'pending',
+           verification_note = 'Submitted for Admin review',
+           updated_at = NOW()
+       WHERE id = $3
+       RETURNING id, full_name, phone, role, village_city, seller_verified, verification_status, verification_note`,
+      [aadhaarPhotoBase64, kycHash, req.user.id]
+    );
+
+    res.json({
+      success: true,
+      message: "Aadhaar photo uploaded! Awaiting Admin verification before listing crops.",
+      user: { ...rows[0], has_aadhaar_photo: true },
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// 10. Explicit Logout
+router.post("/logout", authenticate, async (req, res) => {
+  await query("UPDATE sessions SET revoked = TRUE WHERE token_id = $1", [req.tokenId]);
+  res.json({ success: true, message: "Logged out successfully." });
 });
 
 module.exports = { router, issuePersistentSession };

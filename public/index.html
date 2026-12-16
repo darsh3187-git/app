@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KrishiSetu — Sign In</title>
   <link rel="stylesheet" href="css/theme.css" />
 </head>
@@ -10,7 +10,7 @@
   <header class="topbar">
     <a class="brand" href="index.html">
       <img src="assets/logo.png" alt="KrishiSetu Logo" />
-      <span>KrishiSetu</span>
+      <span data-i18n="app_name">KrishiSetu</span>
     </a>
     <div class="top-actions">
       <select id="langSelect" class="lang-select" aria-label="Language">
@@ -22,17 +22,23 @@
   </header>
 
   <main class="container auth-wrap">
-    <div style="text-align:center; margin-bottom:14px;">
-      <img src="assets/logo.png" alt="KrishiSetu" style="width:68px;height:68px;" />
-      <h2 style="color:var(--green-dark);margin-top:6px;">KrishiSetu</h2>
-      <p class="muted" data-i18n="appTagline">Direct Farm-to-Buyer Marketplace</p>
+    <!-- Mobile-clear Brand Hero + 1-Tap Language Selection -->
+    <div class="login-hero">
+      <img src="assets/logo.png" alt="KrishiSetu" />
+      <h1 data-i18n="app_name">KrishiSetu</h1>
+      <p data-i18n="app_tagline">Direct Farm-to-Buyer Marketplace</p>
+      <div class="lang-pills" role="group" aria-label="Language selector">
+        <button type="button" class="lang-pill active" data-lang="en">English</button>
+        <button type="button" class="lang-pill" data-lang="kn">ಕನ್ನಡ</button>
+        <button type="button" class="lang-pill" data-lang="hi">हिन्दी</button>
+      </div>
     </div>
 
     <div class="card">
       <div class="tabs">
-        <button id="tab-login" class="tab-btn active" type="button" onclick="switchTab('login')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span data-i18n="loginTab">Login</span></button>
-        <button id="tab-signup" class="tab-btn" type="button" onclick="switchTab('signup')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg><span data-i18n="signupTab">Signup</span></button>
-        <button id="tab-reset" class="tab-btn" type="button" onclick="switchTab('reset')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg><span data-i18n="resetTab">Reset</span></button>
+        <button id="tab-login" class="tab-btn active" type="button" onclick="switchTab('login')"><svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="10" y="3" width="11" height="18" rx="2" fill="#D4EFDF" stroke="#1E8449" stroke-width="1.6"/><path d="M3 12h11m0 0l-3-3m3 3l-3 3" stroke="#1E8449" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="tab_login">Login</span></button>
+        <button id="tab-signup" class="tab-btn" type="button" onclick="switchTab('signup')"><svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" fill="#F39C12" stroke="#A86400" stroke-width="1.4"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" fill="#2ECC71" stroke="#1B5E36" stroke-width="1.4"/><circle cx="18.5" cy="11.5" r="4" fill="#3498DB"/><path d="M18.5 9.5v4m-2-2h4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="tab_signup">Signup</span></button>
+        <button id="tab-reset" class="tab-btn" type="button" onclick="switchTab('reset')"><svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="14" r="4.5" fill="#F1C40F" stroke="#B7950B" stroke-width="1.6"/><circle cx="8" cy="14" r="1.5" fill="#FFFFFF"/><path d="M11.5 11L20 4l2 2-2 2-1.5-1.5L17 8l1.5 1.5-2 2" stroke="#D35400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="tab_reset">Reset</span></button>
       </div>
 
       <div id="authAlert" class="alert"></div>
@@ -41,20 +47,20 @@
       <div id="panel-login">
         <form id="loginForm">
           <div class="form-group">
-            <label for="loginPhone">Mobile Number</label>
-            <input id="loginPhone" type="tel" placeholder="10-digit mobile number" required />
+            <label for="loginPhone" data-i18n="lbl_mobile">Mobile Number</label>
+            <input id="loginPhone" type="tel" data-i18n-placeholder="ph_mobile" placeholder="10-digit mobile number" required />
           </div>
           <div class="form-group">
-            <label for="loginPassword">Password</label>
+            <label for="loginPassword" data-i18n="lbl_password">Password</label>
             <div class="password-wrap">
-              <input id="loginPassword" type="password" placeholder="Enter password" required />
-              <button type="button" class="toggle-pw-btn" onclick="togglePassword('loginPassword', this)" aria-label="Show password" title="Show password"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <input id="loginPassword" type="password" data-i18n-placeholder="ph_password" placeholder="Enter password" required />
+              <button type="button" class="toggle-pw-btn" onclick="togglePassword('loginPassword', this)" aria-label="Show password"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="#1B5E36"/></svg></button>
             </div>
           </div>
-          <button type="submit" class="btn btn-full"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>Sign In</span></button>
+          <button type="submit" class="btn btn-full"><svg class="cicon" viewBox="0 0 24 24" fill="none"><rect x="10" y="3" width="11" height="18" rx="2" fill="#D4EFDF" stroke="#1E8449" stroke-width="1.6"/><path d="M3 12h11m0 0l-3-3m3 3l-3 3" stroke="#1E8449" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_signin">Sign In</span></button>
         </form>
-        <p class="muted" style="margin-top:10px;text-align:center;">
-          You stay logged in on this device until you tap <strong>Logout</strong>.
+        <p class="muted" style="margin-top:10px;text-align:center;" data-i18n="stay_logged_note">
+          You stay logged in on this device until you tap Logout.
         </p>
       </div>
 
@@ -62,39 +68,39 @@
       <div id="panel-signup" class="hidden">
         <form id="signupForm">
           <div class="form-group">
-            <label for="signupName">Full Name</label>
-            <input id="signupName" type="text" placeholder="Your full name" required />
+            <label for="signupName" data-i18n="lbl_fullname">Full Name</label>
+            <input id="signupName" type="text" data-i18n-placeholder="ph_fullname" placeholder="Your full name" required />
           </div>
           <div class="form-group">
-            <label for="signupRole">Account Type</label>
+            <label for="signupRole" data-i18n="lbl_role">Account Type</label>
             <select id="signupRole">
-              <option value="farmer">Farmer (Seller)</option>
-              <option value="buyer">Buyer (Consumer / Bulk)</option>
+              <option value="farmer" data-i18n="role_farmer">Farmer (Seller)</option>
+              <option value="buyer" data-i18n="role_buyer">Buyer (Consumer / Bulk)</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="signupLocation">Village / Town / City</label>
-            <input id="signupLocation" type="text" placeholder="e.g., Mandya / Bengaluru" required />
+            <label for="signupLocation" data-i18n="lbl_location">Village / Town / City</label>
+            <input id="signupLocation" type="text" data-i18n-placeholder="ph_location" placeholder="e.g., Mandya / Bengaluru" required />
           </div>
           <div class="form-group">
-            <label for="signupPhone">Mobile Number (SMS OTP Required)</label>
+            <label for="signupPhone" data-i18n="lbl_mobile_otp">Mobile Number (SMS OTP Required)</label>
             <div class="inline-row">
-              <input id="signupPhone" type="tel" placeholder="10-digit mobile number" required />
-              <button id="sendSignupOtpBtn" type="button" class="btn btn-amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Send OTP</span></button>
+              <input id="signupPhone" type="tel" data-i18n-placeholder="ph_mobile" placeholder="10-digit mobile number" required />
+              <button id="sendSignupOtpBtn" type="button" class="btn btn-amber"><svg class="cicon" viewBox="0 0 24 24" fill="none"><polygon points="22 3 11 13 2 9 22 3" fill="#38BDF8" stroke="#0369A1" stroke-width="1.4" stroke-linejoin="round"/><polygon points="22 3 15 21 11 13 22 3" fill="#0284C7" stroke="#0369A1" stroke-width="1.4" stroke-linejoin="round"/></svg><span data-i18n="btn_send_otp">Send OTP</span></button>
             </div>
           </div>
           <div class="form-group">
-            <label for="signupOtp">6-Digit SMS OTP</label>
-            <input id="signupOtp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter OTP from SMS" required />
+            <label for="signupOtp" data-i18n="lbl_otp">6-Digit SMS OTP</label>
+            <input id="signupOtp" type="text" inputmode="numeric" maxlength="6" data-i18n-placeholder="ph_otp" placeholder="Enter OTP from SMS" required />
           </div>
           <div class="form-group">
-            <label for="signupPassword">Create Password</label>
+            <label for="signupPassword" data-i18n="lbl_create_pw">Create Password</label>
             <div class="password-wrap">
-              <input id="signupPassword" type="password" minlength="6" placeholder="Minimum 6 characters" required />
-              <button type="button" class="toggle-pw-btn" onclick="togglePassword('signupPassword', this)" aria-label="Show password" title="Show password"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <input id="signupPassword" type="password" minlength="6" data-i18n-placeholder="ph_min_pw" placeholder="Minimum 6 characters" required />
+              <button type="button" class="toggle-pw-btn" onclick="togglePassword('signupPassword', this)" aria-label="Show password"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="#1B5E36"/></svg></button>
             </div>
           </div>
-          <button type="submit" class="btn btn-full"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>Verify OTP &amp; Create Account</span></button>
+          <button type="submit" class="btn btn-full"><svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#2ECC71" stroke="#1B5E36" stroke-width="1.5"/><polyline points="7.5 12.5 10.8 15.5 16.5 9" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_verify_signup">Verify OTP &amp; Create Account</span></button>
         </form>
       </div>
 
@@ -102,30 +108,30 @@
       <div id="panel-reset" class="hidden">
         <form id="resetForm">
           <div class="form-group">
-            <label for="resetPhone">Registered Mobile Number</label>
+            <label for="resetPhone" data-i18n="lbl_reg_mobile">Registered Mobile Number</label>
             <div class="inline-row">
-              <input id="resetPhone" type="tel" placeholder="10-digit mobile number" required />
-              <button id="sendResetOtpBtn" type="button" class="btn btn-amber"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Send OTP</span></button>
+              <input id="resetPhone" type="tel" data-i18n-placeholder="ph_mobile" placeholder="10-digit mobile number" required />
+              <button id="sendResetOtpBtn" type="button" class="btn btn-amber"><svg class="cicon" viewBox="0 0 24 24" fill="none"><polygon points="22 3 11 13 2 9 22 3" fill="#38BDF8" stroke="#0369A1" stroke-width="1.4" stroke-linejoin="round"/><polygon points="22 3 15 21 11 13 22 3" fill="#0284C7" stroke="#0369A1" stroke-width="1.4" stroke-linejoin="round"/></svg><span data-i18n="btn_send_otp">Send OTP</span></button>
             </div>
           </div>
           <div class="form-group">
-            <label for="resetOtp">6-Digit SMS OTP</label>
-            <input id="resetOtp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter OTP from SMS" required />
+            <label for="resetOtp" data-i18n="lbl_otp">6-Digit SMS OTP</label>
+            <input id="resetOtp" type="text" inputmode="numeric" maxlength="6" data-i18n-placeholder="ph_otp" placeholder="Enter OTP from SMS" required />
           </div>
           <div class="form-group">
-            <label for="resetNewPassword">New Password</label>
+            <label for="resetNewPassword" data-i18n="lbl_new_pw">New Password</label>
             <div class="password-wrap">
-              <input id="resetNewPassword" type="password" minlength="6" placeholder="Minimum 6 characters" required />
-              <button type="button" class="toggle-pw-btn" onclick="togglePassword('resetNewPassword', this)" aria-label="Show password" title="Show password"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <input id="resetNewPassword" type="password" minlength="6" data-i18n-placeholder="ph_min_pw" placeholder="Minimum 6 characters" required />
+              <button type="button" class="toggle-pw-btn" onclick="togglePassword('resetNewPassword', this)" aria-label="Show password"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="#1B5E36"/></svg></button>
             </div>
           </div>
-          <button type="submit" class="btn btn-full"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg><span>Verify OTP &amp; Change Password</span></button>
+          <button type="submit" class="btn btn-full"><svg class="cicon" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="14" r="4.5" fill="#F1C40F" stroke="#B7950B" stroke-width="1.6"/><circle cx="8" cy="14" r="1.5" fill="#FFFFFF"/><path d="M11.5 11L20 4l2 2-2 2-1.5-1.5L17 8l1.5 1.5-2 2" stroke="#D35400" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_verify_reset">Verify OTP &amp; Change Password</span></button>
         </form>
       </div>
     </div>
 
     <div style="text-align:center; margin-top:14px;">
-      <a href="admin-login.html" class="btn btn-outline btn-sm"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Separate Admin Portal</span></a>
+      <a href="admin-login.html" class="btn btn-outline btn-sm"><svg class="cicon" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l7.5 3v6.2c0 4.8-3.2 8.7-7.5 10-4.3-1.3-7.5-5.2-7.5-10V5.5l7.5-3z" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.5"/><polyline points="8.5 12 11 14.5 15.8 9.5" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="btn_admin_portal">Separate Admin Portal</span></a>
     </div>
   </main>
 

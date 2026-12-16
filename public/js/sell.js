@@ -1,8 +1,9 @@
 let mediaStream = null;
 let capturedBase64 = "";
+let aadhaarBase64 = "";
 let farmerUser = null;
-
-const TRASH_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+let listingsPage = 1;
+let incomingPage = 1;
 
 function esc(str) {
   return String(str ?? "")
@@ -17,41 +18,89 @@ document.addEventListener("DOMContentLoaded", async () => {
   farmerUser = await requireUserSession(["farmer"]);
   if (!farmerUser) return;
 
-  updateKycBadge(farmerUser.seller_verified);
+  updateKycUI();
   document.getElementById("harvestDate").value = new Date().toISOString().slice(0, 10);
 
   document.getElementById("startCamBtn").addEventListener("click", startLiveCamera);
   document.getElementById("captureBtn").addEventListener("click", captureLiveSnapshot);
   document.getElementById("listingForm").addEventListener("submit", submitListing);
   document.getElementById("kycForm").addEventListener("submit", submitSellerKyc);
+  document.getElementById("kycPhotoFile").addEventListener("change", handleSellAadhaarFile);
 
   loadMyListings(1);
   loadIncomingOrders(1);
+  window.addEventListener("krishisetu:langchange", () => {
+    updateKycUI();
+    loadMyListings(listingsPage);
+    loadIncomingOrders(incomingPage);
+  });
 });
 
-function updateKycBadge(isVerified) {
+function updateKycUI() {
+  if (!farmerUser) return;
   const statusEl = document.getElementById("kycStatus");
+  const banner = document.getElementById("sellerVerifyBanner");
+  const bannerText = document.getElementById("sellerVerifyText");
   const formEl = document.getElementById("kycForm");
-  if (isVerified) {
-    statusEl.innerHTML = `<span class="badge badge-green">Seller Identity Verified</span>`;
+  const submitBtn = document.getElementById("submitListingBtn");
+
+  if (farmerUser.seller_verified || farmerUser.verification_status === "approved") {
+    statusEl.innerHTML = `<span class="badge badge-green">${t("status_verified")}</span>`;
+    banner.classList.add("hidden");
+    submitBtn.disabled = false;
+  } else if (farmerUser.verification_status === "pending") {
+    statusEl.innerHTML = `<span class="badge badge-amber">${t("status_pending")}</span>`;
+    banner.classList.remove("hidden");
+    bannerText.textContent = t("sell_verify_pending");
     formEl.classList.add("hidden");
-  } else {
-    statusEl.innerHTML = `<span class="badge badge-amber">Seller Verification Recommended</span>`;
+    submitBtn.disabled = true;
+  } else if (farmerUser.verification_status === "rejected") {
+    statusEl.innerHTML = `<span class="badge badge-red">${t("status_rejected")}</span>`;
+    banner.classList.remove("hidden");
+    bannerText.textContent = `${t("sell_verify_rejected")}${farmerUser.verification_note ? " (" + farmerUser.verification_note + ")" : ""}`;
     formEl.classList.remove("hidden");
+    submitBtn.disabled = true;
+  } else {
+    statusEl.innerHTML = `<span class="badge badge-amber">${t("status_unverified")}</span>`;
+    banner.classList.remove("hidden");
+    bannerText.textContent = t("sell_verify_needed");
+    formEl.classList.remove("hidden");
+    submitBtn.disabled = true;
+  }
+}
+
+async function handleSellAadhaarFile(e) {
+  hideAlert("sellAlert");
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    aadhaarBase64 = await readAndCompressImage(file, 960, 0.8);
+    const img = document.getElementById("sellAadhaarPreview");
+    img.src = aadhaarBase64;
+    img.classList.remove("hidden");
+  } catch (err) {
+    showAlert("sellAlert", err.message, "error");
   }
 }
 
 async function submitSellerKyc(e) {
   e.preventDefault();
   hideAlert("sellAlert");
+  if (!aadhaarBase64) {
+    return showAlert("sellAlert", "Please upload your Aadhaar card photo first.", "error");
+  }
   try {
-    const kycReference = document.getElementById("kycInput").value.trim();
-    await apiFetch("/api/auth/verify-seller", {
+    const res = await apiFetch("/api/auth/verify-seller", {
       method: "POST",
-      body: JSON.stringify({ kycReference }),
+      body: JSON.stringify({
+        kycReference: document.getElementById("kycInput").value.trim(),
+        aadhaarPhotoBase64: aadhaarBase64,
+      }),
     });
-    updateKycBadge(true);
-    showAlert("sellAlert", "Seller verification completed.", "success");
+    farmerUser = res.user;
+    setSession(getToken(false), farmerUser, false);
+    updateKycUI();
+    showAlert("sellAlert", res.message, "success");
   } catch (err) {
     showAlert("sellAlert", err.message, "error");
   }
@@ -60,9 +109,7 @@ async function submitSellerKyc(e) {
 async function startLiveCamera() {
   hideAlert("sellAlert");
   try {
-    if (mediaStream) {
-      mediaStream.getTracks().forEach((t) => t.stop());
-    }
+    if (mediaStream) mediaStream.getTracks().forEach((t) => t.stop());
     mediaStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" }, width: { ideal: 960 } },
       audio: false,
@@ -113,10 +160,10 @@ async function submitListing(e) {
   e.preventDefault();
   hideAlert("sellAlert");
   if (!capturedBase64) {
-    return showAlert("sellAlert", "Please capture a live camera photo first (gallery uploads are disabled).", "error");
+    return showAlert("sellAlert", "Please capture a live camera photo first.", "error");
   }
 
-  const btn = e.target.querySelector("button[type='submit']");
+  const btn = document.getElementById("submitListingBtn");
   btn.disabled = true;
   try {
     const res = await apiFetch("/api/listings", {
@@ -143,16 +190,17 @@ async function submitListing(e) {
   } catch (err) {
     showAlert("sellAlert", err.message, "error");
   } finally {
-    btn.disabled = false;
+    updateKycUI();
   }
 }
 
 async function loadMyListings(page) {
+  listingsPage = page;
   try {
     const data = await apiFetch(`/api/listings/mine?page=${page}`);
     const tbody = document.getElementById("myListingsBody");
     if (!data.items.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="muted">No listings uploaded yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="muted">${t("empty_listings")}</td></tr>`;
     } else {
       tbody.innerHTML = data.items
         .map((l) => {
@@ -164,7 +212,7 @@ async function loadMyListings(page) {
               <td>&#8377;${esc(l.price_per_kg)}/kg</td>
               <td><span class="badge ${badgeCls}">${esc(l.status)}</span></td>
               <td class="muted">${esc(l.admin_note || "-")}</td>
-              <td><button class="btn btn-danger btn-sm" onclick="deleteListing(${Number(l.id)})">${TRASH_SVG}<span>Delete</span></button></td>
+              <td><button class="btn btn-danger btn-sm" onclick="deleteListing(${Number(l.id)})">${t("btn_delete")}</button></td>
             </tr>`;
         })
         .join("");
@@ -184,11 +232,12 @@ async function deleteListing(id) {
 }
 
 async function loadIncomingOrders(page) {
+  incomingPage = page;
   try {
     const data = await apiFetch(`/api/orders/mine?page=${page}`);
     const tbody = document.getElementById("incomingOrdersBody");
     if (!data.items.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="muted">No orders received yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">${t("empty_orders")}</td></tr>`;
     } else {
       tbody.innerHTML = data.items
         .map(
@@ -198,7 +247,7 @@ async function loadIncomingOrders(page) {
             <td>${esc(o.crop_name)} (${esc(o.quantity_kg)} kg)</td>
             <td>&#8377;${esc(o.total_amount)}</td>
             <td>${esc(o.buyer_name)}</td>
-            <td>${buildCallButton(o.buyer_phone, "Call Buyer", "btn-sm")}</td>
+            <td>${buildCallButton(o.buyer_phone, "btn_call_buyer", "btn-sm")}</td>
             <td>${esc(o.delivery_address)}</td>
             <td>
               <select onchange="updateOrderStatus(${Number(o.id)}, this.value)">
@@ -231,9 +280,9 @@ function renderPager(id, p, fn) {
   const el = document.getElementById(id);
   if (!el || !p) return;
   el.innerHTML = `
-    <button class="btn btn-outline btn-sm" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">Prev</button>
-    <span class="muted">Page ${p.page} / ${p.totalPages}</span>
-    <button class="btn btn-outline btn-sm" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">Next</button>
+    <button class="btn btn-outline btn-sm" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">${t("btn_prev")}</button>
+    <span class="muted">${p.page} / ${p.totalPages}</span>
+    <button class="btn btn-outline btn-sm" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">${t("btn_next")}</button>
   `;
   document.getElementById(`${id}_p`).onclick = () => fn(p.page - 1);
   document.getElementById(`${id}_n`).onclick = () => fn(p.page + 1);

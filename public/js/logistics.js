@@ -4,6 +4,9 @@ const stops = [
   { label: "KR Market", lat: 12.9634, lng: 77.5775, load_kg: 300 },
 ];
 
+let vehiclePhotoBase64 = "";
+let dlPhotoBase64 = "";
+
 function esc(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -21,7 +24,35 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("addStopForm").addEventListener("submit", addStop);
   document.getElementById("optimizeBtn").addEventListener("click", runOptimizer);
   document.getElementById("transporterForm").addEventListener("submit", addTransporter);
+  document.getElementById("trVehPhoto").addEventListener("change", (e) => handleDocUpload(e, "veh"));
+  document.getElementById("trDlPhoto").addEventListener("change", (e) => handleDocUpload(e, "dl"));
+  window.addEventListener("krishisetu:langchange", () => {
+    renderStops();
+    loadTransporters();
+  });
 });
+
+async function handleDocUpload(e, type) {
+  hideAlert("logAlert");
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const b64 = await readAndCompressImage(file, 900, 0.78);
+    if (type === "veh") {
+      vehiclePhotoBase64 = b64;
+      const img = document.getElementById("trVehPreview");
+      img.src = b64;
+      img.classList.remove("hidden");
+    } else {
+      dlPhotoBase64 = b64;
+      const img = document.getElementById("trDlPreview");
+      img.src = b64;
+      img.classList.remove("hidden");
+    }
+  } catch (err) {
+    showAlert("logAlert", err.message, "error");
+  }
+}
 
 function renderStops() {
   const ul = document.getElementById("stopsList");
@@ -32,7 +63,7 @@ function renderStops() {
         <td>${esc(s.label)}</td>
         <td>${esc(s.lat)}, ${esc(s.lng)}</td>
         <td>${esc(s.load_kg)} kg</td>
-        <td><button class="btn btn-danger btn-sm" onclick="removeStop(${i})">Remove</button></td>
+        <td><button class="btn btn-danger btn-sm" onclick="removeStop(${i})">${t("btn_remove")}</button></td>
       </tr>`
     )
     .join("");
@@ -74,17 +105,17 @@ async function runOptimizer() {
 
     document.getElementById("routeResult").innerHTML = `
       <div class="kpi-grid">
-        <div class="kpi"><div class="label">Solo Distance</div><div class="value">${plan.solo_distance_km} km</div></div>
-        <div class="kpi"><div class="label">Shared Route</div><div class="value">${plan.shared_distance_km} km</div></div>
-        <div class="kpi"><div class="label">Cost Saved</div><div class="value">&#8377;${plan.cost_saved_inr} (${plan.savings_percent}%)</div></div>
+        <div class="kpi"><div class="label">Solo</div><div class="value">${plan.solo_distance_km} km</div></div>
+        <div class="kpi"><div class="label">Shared</div><div class="value">${plan.shared_distance_km} km</div></div>
+        <div class="kpi"><div class="label">Saved</div><div class="value">&#8377;${plan.cost_saved_inr} (${plan.savings_percent}%)</div></div>
       </div>
       ${plan.trips
         .map(
-          (t) => `
+          (tr) => `
           <div class="card" style="background:#f9fcfa;">
-            <strong>Trip #${t.trip_number}</strong> — Load: ${t.total_load_kg} kg | Distance: ${t.distance_km} km
+            <strong>Trip #${tr.trip_number}</strong> — ${tr.total_load_kg} kg | ${tr.distance_km} km
             <ol style="margin:8px 0 0 20px;">
-              ${t.stops.map((st) => `<li>${esc(st.label)} (${st.load_kg} kg, +${st.leg_km} km)</li>`).join("")}
+              ${tr.stops.map((st) => `<li>${esc(st.label)} (${st.load_kg} kg, +${st.leg_km} km)</li>`).join("")}
             </ol>
           </div>`
         )
@@ -98,22 +129,33 @@ async function runOptimizer() {
 async function loadTransporters() {
   try {
     const { transporters } = await apiFetch("/api/logistics/transporters");
-    const tbody = document.getElementById("transportersBody");
+    const grid = document.getElementById("transportersGrid");
     if (!transporters.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="muted">No transporters registered yet. Add one below.</td></tr>`;
+      grid.innerHTML = `<div class="muted">${t("empty_tr")}</div>`;
       return;
     }
-    tbody.innerHTML = transporters
-      .map(
-        (t) => `
-        <tr>
-          <td><strong>${esc(t.name)}</strong></td>
-          <td>${buildCallButton(t.phone, "Call", "btn-sm")}</td>
-          <td>${esc(t.vehicle_type)}</td>
-          <td>${esc(t.capacity_kg)} kg</td>
-          <td>${esc(t.base_location)} (&#8377;${esc(t.rate_per_km)}/km)</td>
-        </tr>`
-      )
+    grid.innerHTML = transporters
+      .map((tr) => {
+        const vBadge =
+          tr.verification_status === "approved"
+            ? `<span class="badge badge-green">Verified</span>`
+            : `<span class="badge badge-amber">DL &amp; Vehicle Uploaded</span>`;
+        return `
+          <div class="crop-card">
+            ${tr.vehicle_photo_base64 ? `<img src="${tr.vehicle_photo_base64}" alt="${esc(tr.vehicle_type)}" />` : ""}
+            <div class="crop-body">
+              <div class="inline-row" style="justify-content:space-between;">
+                <strong>${esc(tr.name)}</strong>
+                ${vBadge}
+              </div>
+              <div class="muted">${esc(tr.vehicle_type)} &bull; ${esc(tr.capacity_kg)} kg</div>
+              <div><strong>&#8377;${esc(tr.rate_per_km)}/km</strong> &bull; ${esc(tr.base_location)}</div>
+              <div class="card-actions">
+                ${buildCallButton(tr.phone, "btn_call_driver")}
+              </div>
+            </div>
+          </div>`;
+      })
       .join("");
   } catch {}
 }
@@ -121,8 +163,13 @@ async function loadTransporters() {
 async function addTransporter(e) {
   e.preventDefault();
   hideAlert("logAlert");
+  if (!vehiclePhotoBase64 || !dlPhotoBase64) {
+    return showAlert("logAlert", "Please upload BOTH Vehicle Photo and Driving Licence (DL) Photo.", "error");
+  }
+  const btn = document.getElementById("regTrBtn");
+  btn.disabled = true;
   try {
-    await apiFetch("/api/logistics/transporters", {
+    const res = await apiFetch("/api/logistics/transporters", {
       method: "POST",
       body: JSON.stringify({
         name: document.getElementById("trName").value.trim(),
@@ -131,12 +178,20 @@ async function addTransporter(e) {
         capacityKg: Number(document.getElementById("trCap").value),
         ratePerKm: Number(document.getElementById("trRate").value),
         baseLocation: document.getElementById("trLoc").value.trim(),
+        vehiclePhotoBase64,
+        dlPhotoBase64,
       }),
     });
     e.target.reset();
-    showAlert("logAlert", "Transporter saved to PostgreSQL.", "success");
+    vehiclePhotoBase64 = "";
+    dlPhotoBase64 = "";
+    document.getElementById("trVehPreview").classList.add("hidden");
+    document.getElementById("trDlPreview").classList.add("hidden");
+    showAlert("logAlert", res.message, "success");
     loadTransporters();
   } catch (err) {
     showAlert("logAlert", err.message, "error");
+  } finally {
+    btn.disabled = false;
   }
 }
