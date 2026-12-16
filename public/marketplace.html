@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Marketplace</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="marketplace.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+    </a>
+    <nav class="nav-links">
+      <a href="marketplace.html" class="active" data-i18n="marketplace">Marketplace</a>
+      <a href="chat.html" data-i18n="chat">Chat</a>
+      <a href="logistics.html" data-i18n="logistics">Logistics</a>
+      <a href="forecast.html" data-i18n="forecast">Forecast</a>
+      <select id="langSelect" class="lang-select">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button type="button" onclick="logoutUser()" data-i18n="logout">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="inline-row" style="justify-content:space-between; margin-bottom:12px; flex-wrap:wrap;">
+      <div>
+        <h2>Verified Fresh Produce</h2>
+        <div id="navUserName" class="muted"></div>
+      </div>
+      <div class="inline-row" style="flex-wrap:wrap;">
+        <input id="searchInput" type="search" placeholder="Search crop or town..." style="width:180px;" />
+        <select id="categoryFilter" style="width:140px;">
+          <option value="All">All Categories</option>
+          <option value="Vegetables">Vegetables</option>
+          <option value="Fruits">Fruits</option>
+          <option value="Grains">Grains</option>
+          <option value="Pulses">Pulses</option>
+          <option value="Spices">Spices</option>
+        </select>
+        <button id="searchBtn" class="btn">Search</button>
+      </div>
+    </div>
+
+    <div id="marketAlert" class="alert"></div>
+    <div id="cropGrid" class="grid-3"></div>
+    <div id="marketPagination" class="pagination"></div>
+
+    <section id="ordersSection" class="card" style="margin-top:24px;">
+      <h3 style="margin-bottom:10px;">My Orders</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Crop</th>
+              <th>Qty</th>
+              <th>Total</th>
+              <th>Farmer</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="myOrdersBody"></tbody>
+        </table>
+      </div>
+      <div id="ordersPagination" class="pagination"></div>
+    </section>
+  </main>
+
+  <!-- Order Modal -->
+  <div id="orderModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="orderCropTitle" style="margin-bottom:12px;">Place Order</h3>
+      <form id="orderForm">
+        <div class="form-group">
+          <label for="orderType">Order Mode</label>
+          <select id="orderType">
+            <option value="retail">Retail Order</option>
+            <option value="bulk">Bulk Order (Wholesale Rate)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="orderQty">Quantity (kg)</label>
+          <input id="orderQty" type="number" step="0.5" min="0.5" required />
+        </div>
+        <div class="form-group">
+          <label for="orderAddress">Delivery Address</label>
+          <textarea id="orderAddress" rows="2" placeholder="Full delivery address & landmark" required></textarea>
+        </div>
+        <div class="inline-row">
+          <button type="submit" class="btn" style="flex:1;">Confirm Order</button>
+          <button type="button" class="btn btn-outline" onclick="closeOrderModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/marketplace.js"></script>
+</body>
+</html>

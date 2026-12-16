@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Admin Portal Login</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <header class="topbar admin-bar">
+    <a class="brand" href="admin-login.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+      <span class="admin-badge">Admin Portal</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Back to User Login</a>
+    </nav>
+  </header>
+
+  <main class="container auth-wrap">
+    <div class="card">
+      <h2 style="margin-bottom:6px; color:#12263a;">Dedicated Admin Sign In</h2>
+      <p class="muted" style="margin-bottom:14px;">Isolated moderation login for listing quality approval and user oversight.</p>
+      <div id="adminLoginAlert" class="alert"></div>
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="adminPhone">Admin Mobile Number</label>
+          <input id="adminPhone" type="tel" placeholder="Configured ADMIN_PHONE" required />
+        </div>
+        <div class="form-group">
+          <label for="adminPassword">Admin Password</label>
+          <input id="adminPassword" type="password" placeholder="Configured ADMIN_PASSWORD" required />
+        </div>
+        <button type="submit" class="btn btn-full" style="background:#12263a;">Sign In to Admin Portal</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/admin-auth.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (getToken(true)) {
+        try {
+          const { user } = await apiFetch("/api/auth/me", {}, true);
+          if (user.role === "admin") {
+            window.location.replace("admin.html");
+            return;
+          }
+        } catch {
+          clearSession(true);
+        }
+      }
+
+      document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideAlert("adminLoginAlert");
+        const btn = e.target.querySelector("button[type='submit']");
+        btn.disabled = true;
+        try {
+          const data = await apiFetch("/api/admin/login", {
+            method: "POST",
+            body: JSON.stringify({
+              phone: document.getElementById("adminPhone").value.trim(),
+              password: document.getElementById("adminPassword").value,
+            }),
+          }, true);
+          setSession(data.token, data.admin, true);
+          window.location.replace("admin.html");
+        } catch (err) {
+          showAlert("adminLoginAlert", err.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

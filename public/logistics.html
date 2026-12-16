@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Shared Logistics</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="marketplace.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+    </a>
+    <nav class="nav-links">
+      <a href="marketplace.html" data-i18n="marketplace">Marketplace</a>
+      <a href="sell.html" data-i18n="sell">Sell (Live Cam)</a>
+      <a href="chat.html" data-i18n="chat">Chat</a>
+      <a href="logistics.html" class="active" data-i18n="logistics">Logistics</a>
+      <a href="forecast.html" data-i18n="forecast">Forecast</a>
+      <button type="button" onclick="logoutUser()" data-i18n="logout">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="logAlert" class="alert"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Shared Route Optimizer (Haversine VRP)</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="depotName">Collection Hub</label>
+            <input id="depotName" value="Devanahalli Farm Hub" />
+          </div>
+          <div class="form-group">
+            <label for="vehCap">Vehicle Capacity (kg)</label>
+            <input id="vehCap" type="number" value="1000" />
+          </div>
+          <div class="form-group">
+            <label for="depotLat">Hub Latitude</label>
+            <input id="depotLat" type="number" step="0.0001" value="13.2466" />
+          </div>
+          <div class="form-group">
+            <label for="depotLng">Hub Longitude</label>
+            <input id="depotLng" type="number" step="0.0001" value="77.7112" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="rateKm">Transport Rate (&#8377;/km)</label>
+          <input id="rateKm" type="number" value="18" />
+        </div>
+
+        <form id="addStopForm" class="inline-row" style="flex-wrap:wrap; margin-bottom:10px;">
+          <input id="stopLabel" placeholder="Stop name" style="flex:1;min-width:120px;" required />
+          <input id="stopLat" type="number" step="0.0001" placeholder="Lat" style="width:95px;" required />
+          <input id="stopLng" type="number" step="0.0001" placeholder="Lng" style="width:95px;" required />
+          <input id="stopLoad" type="number" placeholder="kg" style="width:80px;" required />
+          <button type="submit" class="btn btn-outline">Add Stop</button>
+        </form>
+
+        <table>
+          <thead><tr><th>Stop</th><th>Coords</th><th>Load</th><th></th></tr></thead>
+          <tbody id="stopsList"></tbody>
+        </table>
+        <button id="optimizeBtn" class="btn btn-full" style="margin-top:12px;">Optimize Shared Route</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Optimization Result</h3>
+        <div id="routeResult" class="muted">Click "Optimize Shared Route" to calculate shared-load distance and cost savings.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Registered Transporters</h3>
+      <div style="overflow-x:auto; margin-bottom:14px;">
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Vehicle</th><th>Capacity</th><th>Base &amp; Rate</th></tr></thead>
+          <tbody id="transportersBody"></tbody>
+        </table>
+      </div>
+      <form id="transporterForm" class="grid-3">
+        <input id="trName" placeholder="Driver / Agency Name" required />
+        <input id="trPhone" placeholder="Mobile Number" required />
+        <input id="trVehicle" placeholder="Vehicle (e.g., Tata Ace)" required />
+        <input id="trCap" type="number" placeholder="Capacity (kg)" required />
+        <input id="trRate" type="number" placeholder="Rate (&#8377;/km)" value="18" required />
+        <input id="trLoc" placeholder="Base Town" required />
+        <button type="submit" class="btn btn-amber">Register Transporter</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/logistics.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Negotiation Chat</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="marketplace.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+    </a>
+    <nav class="nav-links">
+      <a href="marketplace.html" data-i18n="marketplace">Marketplace</a>
+      <a href="sell.html" data-i18n="sell">Sell (Live Cam)</a>
+      <a href="chat.html" class="active" data-i18n="chat">Chat</a>
+      <a href="logistics.html" data-i18n="logistics">Logistics</a>
+      <a href="forecast.html" data-i18n="forecast">Forecast</a>
+      <button type="button" onclick="logoutUser()" data-i18n="logout">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="chatAlert" class="alert"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Conversations</h3>
+        <div id="threadList"></div>
+      </div>
+      <div class="card">
+        <h3 id="chatHeader" style="margin-bottom:10px;">Select a Conversation</h3>
+        <div id="chatBox" class="chat-box"></div>
+        <form id="chatForm">
+          <div class="inline-row" style="margin-bottom:8px;">
+            <input id="offerPrice" type="number" step="0.5" placeholder="Optional offer (&#8377;/kg)" style="max-width:170px;" />
+            <input id="chatMessage" type="text" placeholder="Type negotiation message..." required />
+            <button type="submit" class="btn">Send</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/chat.js"></script>
+</body>
+</html>

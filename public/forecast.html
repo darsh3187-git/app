@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — AI Demand Forecast</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="marketplace.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+    </a>
+    <nav class="nav-links">
+      <a href="marketplace.html" data-i18n="marketplace">Marketplace</a>
+      <a href="sell.html" data-i18n="sell">Sell (Live Cam)</a>
+      <a href="chat.html" data-i18n="chat">Chat</a>
+      <a href="logistics.html" data-i18n="logistics">Logistics</a>
+      <a href="forecast.html" class="active" data-i18n="forecast">Forecast</a>
+      <button type="button" onclick="logoutUser()" data-i18n="logout">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="fcAlert" class="alert"></div>
+    <div class="card">
+      <form id="forecastForm" class="inline-row" style="flex-wrap:wrap; margin-bottom:14px;">
+        <select id="fcCrop" style="max-width:200px;">
+          <option value="Tomato">Tomato</option>
+          <option value="Onion">Onion</option>
+          <option value="Potato">Potato</option>
+          <option value="Banana">Banana</option>
+          <option value="Ragi">Ragi</option>
+          <option value="Rice">Rice</option>
+        </select>
+        <select id="fcHorizon" style="max-width:180px;">
+          <option value="7">7-Day Forecast</option>
+          <option value="14">14-Day Forecast</option>
+        </select>
+        <button type="submit" class="btn">Run Holt-Winters Forecast</button>
+      </form>
+
+      <div id="fcKpis" class="kpi-grid"></div>
+      <p id="fcRecommendation" class="alert show info"></p>
+      <div id="fcChart" style="margin-bottom:14px;"></div>
+
+      <table>
+        <thead>
+          <tr><th>Day</th><th>Date</th><th>Predicted Demand</th><th>90% Confidence Range</th></tr>
+        </thead>
+        <tbody id="fcTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/forecast.js"></script>
+</body>
+</html>

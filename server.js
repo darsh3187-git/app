@@ -1,0 +1,76 @@
+const path = require("path");
+const express = require("express");
+const cors = require("cors");
+const { config, validateConfig } = require("./config/env");
+const { initDatabase } = require("./database/init");
+
+const healthRoutes = require("./routes/health.routes");
+const { router: authRoutes } = require("./routes/auth.routes");
+const adminRoutes = require("./routes/admin.routes");
+const listingsRoutes = require("./routes/listings.routes");
+const ordersRoutes = require("./routes/orders.routes");
+const chatRoutes = require("./routes/chat.routes");
+const logisticsRoutes = require("./routes/logistics.routes");
+const forecastRoutes = require("./routes/forecast.routes");
+
+const app = express();
+
+// Allow Capacitor Android WebView (https://localhost, capacitor://localhost) & browser origins
+const allowedOrigins = new Set([
+  "https://localhost",
+  "http://localhost",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "capacitor://localhost",
+  "ionic://localhost",
+  ...config.corsOrigins,
+]);
+
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || allowedOrigins.has(origin) || origin.endsWith(".onrender.com")) {
+        return cb(null, true);
+      }
+      return cb(null, true);
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+// 10MB JSON limit for timestamped WebRTC live camera crop snapshots
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Serve static files cleanly for direct browser access
+const publicDir = path.join(__dirname, "public");
+app.use(express.static(publicDir));
+
+// Mount modular API routes
+app.use("/", healthRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/listings", listingsRoutes);
+app.use("/api/orders", ordersRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/logistics", logisticsRoutes);
+app.use("/api/forecast", forecastRoutes);
+
+// Root fallback
+app.get("/", (req, res) => {
+  res.sendFile(path.join(publicDir, "index.html"));
+});
+
+async function startServer() {
+  validateConfig();
+  await initDatabase();
+  app.listen(config.port, "0.0.0.0", () => {
+    console.log(`[KrishiSetu] Server running on port ${config.port}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("[KrishiSetu] Startup failed:", err.message);
+  process.exit(1);
+});

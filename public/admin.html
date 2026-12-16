@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Admin Moderation Dashboard</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <header class="topbar admin-bar">
+    <a class="brand" href="admin.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+      <span class="admin-badge">Admin</span>
+    </a>
+    <nav class="nav-links">
+      <button type="button" onclick="logoutAdmin()">Logout Admin</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="adminAlert" class="alert"></div>
+    <div id="adminStats" class="kpi-grid"></div>
+
+    <div class="card">
+      <div class="inline-row" style="justify-content:space-between; flex-wrap:wrap; margin-bottom:12px;">
+        <h3>Crop Listing Approval Queue</h3>
+        <div class="tabs" style="margin-bottom:0; max-width:340px;">
+          <button class="tab-btn active" id="st-pending" onclick="loadAdminListings('pending', 1)">Pending</button>
+          <button class="tab-btn" id="st-approved" onclick="loadAdminListings('approved', 1)">Approved</button>
+          <button class="tab-btn" id="st-rejected" onclick="loadAdminListings('rejected', 1)">Rejected</button>
+        </div>
+      </div>
+      <div id="adminListingsGrid" class="grid-3"></div>
+      <div id="adminListingsPager" class="pagination"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Registered Farmers &amp; Buyers (10 per page)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Role</th><th>Location</th><th>KYC</th></tr></thead>
+          <tbody id="adminUsersBody"></tbody>
+        </table>
+      </div>
+      <div id="adminUsersPager" class="pagination"></div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/admin-auth.js"></script>
+  <script>
+    let currentStatus = "pending";
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const admin = await requireAdminSession();
+      if (!admin) return;
+      loadStats();
+      loadAdminListings("pending", 1);
+      loadAdminUsers(1);
+    });
+
+    async function loadStats() {
+      try {
+        const s = await apiFetch("/api/admin/stats", {}, true);
+        document.getElementById("adminStats").innerHTML = `
+          <div class="kpi"><div class="label">Pending Review</div><div class="value">${s.pending_listings}</div></div>
+          <div class="kpi"><div class="label">Approved Crops</div><div class="value">${s.approved_listings}</div></div>
+          <div class="kpi"><div class="label">Farmers / Buyers</div><div class="value">${s.farmers} / ${s.buyers}</div></div>
+          <div class="kpi"><div class="label">Total Orders</div><div class="value">${s.total_orders} (&#8377;${s.gross_volume_inr})</div></div>
+        `;
+      } catch (err) {
+        showAlert("adminAlert", err.message, "error");
+      }
+    }
+
+    async function loadAdminListings(status, page) {
+      currentStatus = status;
+      ["pending", "approved", "rejected"].forEach((st) => {
+        document.getElementById(`st-${st}`).classList.toggle("active", st === status);
+      });
+      try {
+        const data = await apiFetch(`/api/admin/listings?status=${status}&page=${page}`, {}, true);
+        const grid = document.getElementById("adminListingsGrid");
+        if (!data.items.length) {
+          grid.innerHTML = `<div class="muted">No ${status} listings found.</div>`;
+        } else {
+          grid.innerHTML = data.items
+            .map(
+              (l) => `
+              <div class="crop-card">
+                <img src="${l.live_photo_base64}" alt="${l.crop_name}" />
+                <div class="crop-body">
+                  <strong>${l.crop_name}</strong>
+                  <div class="muted">Farmer: ${l.farmer_name} (${l.farmer_phone})</div>
+                  <div>&#8377;${l.price_per_kg}/kg &bull; ${l.quantity_kg} kg</div>
+                  <div class="muted">Harvest: ${String(l.harvest_date).slice(0,10)} &bull; ${l.location_name}</div>
+                  ${
+                    status === "pending"
+                      ? `<div class="inline-row" style="margin-top:8px;">
+                           <button class="btn" style="flex:1;" onclick="moderateListing(${l.id}, 'approve')">Approve</button>
+                           <button class="btn btn-danger" style="flex:1;" onclick="moderateListing(${l.id}, 'reject')">Reject</button>
+                         </div>`
+                      : `<div class="muted">Note: ${l.admin_note || "-"}</div>`
+                  }
+                </div>
+              </div>`
+            )
+            .join("");
+        }
+        renderAdminPager("adminListingsPager", data.pagination, (p) => loadAdminListings(status, p));
+      } catch (err) {
+        showAlert("adminAlert", err.message, "error");
+      }
+    }
+
+    async function moderateListing(id, action) {
+      const note = action === "reject" ? prompt("Reason for rejection:", "Image unclear") : "Verified live harvest photo";
+      if (action === "reject" && note === null) return;
+      try {
+        await apiFetch(`/api/admin/listings/${id}/${action}`, {
+          method: "POST",
+          body: JSON.stringify({ note }),
+        }, true);
+        showAlert("adminAlert", `Listing #${id} ${action}d successfully.`, "success");
+        loadStats();
+        loadAdminListings(currentStatus, 1);
+      } catch (err) {
+        showAlert("adminAlert", err.message, "error");
+      }
+    }
+
+    async function loadAdminUsers(page) {
+      try {
+        const data = await apiFetch(`/api/admin/users?page=${page}`, {}, true);
+        const tbody = document.getElementById("adminUsersBody");
+        if (!data.items.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="muted">No users registered yet.</td></tr>`;
+        } else {
+          tbody.innerHTML = data.items
+            .map(
+              (u) => `
+              <tr>
+                <td>#${u.id}</td>
+                <td>${u.full_name}</td>
+                <td>${u.phone}</td>
+                <td>${u.role}</td>
+                <td>${u.village_city || "-"}</td>
+                <td>${u.seller_verified ? '<span class="badge badge-green">Verified</span>' : '-'}</td>
+              </tr>`
+            )
+            .join("");
+        }
+        renderAdminPager("adminUsersPager", data.pagination, loadAdminUsers);
+      } catch {}
+    }
+
+    function renderAdminPager(id, p, fn) {
+      const el = document.getElementById(id);
+      if (!el || !p) return;
+      el.innerHTML = `
+        <button class="btn btn-outline" ${p.page <= 1 ? "disabled" : ""} id="${id}_p">Prev</button>
+        <span class="muted">Page ${p.page} / ${p.totalPages} (${p.total})</span>
+        <button class="btn btn-outline" ${p.page >= p.totalPages ? "disabled" : ""} id="${id}_n">Next</button>
+      `;
+      document.getElementById(`${id}_p`).onclick = () => fn(p.page - 1);
+      document.getElementById(`${id}_n`).onclick = () => fn(p.page + 1);
+    }
+  </script>
+</body>
+</html>

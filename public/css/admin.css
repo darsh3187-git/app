@@ -1,0 +1,18 @@
+:root {
+  --admin-navy: #12263a;
+  --admin-accent: #1b5e36;
+}
+
+.topbar.admin-bar {
+  background: var(--admin-navy);
+}
+
+.admin-badge {
+  background: #e67e22;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}

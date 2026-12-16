@@ -1,0 +1,25 @@
+{
+  "name": "krishisetu-v2",
+  "version": "2.0.0",
+  "description": "KrishiSetu: Direct Farm-to-Buyer Marketplace with Neon PostgreSQL, TextBee SMS OTP, Persistent Sessions, Separate Admin Portal, WebRTC Live Camera, VRP Logistics, and Holt-Winters Forecasting",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "cap:sync": "npx cap sync android"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}

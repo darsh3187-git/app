@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Farmer Portal (Live Cam)</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="sell.html">
+      <img src="assets/logo.png" alt="Logo" />
+      <span>KrishiSetu</span>
+    </a>
+    <nav class="nav-links">
+      <a href="sell.html" class="active" data-i18n="sell">Sell (Live Cam)</a>
+      <a href="marketplace.html" data-i18n="marketplace">Marketplace</a>
+      <a href="chat.html" data-i18n="chat">Chat</a>
+      <a href="logistics.html" data-i18n="logistics">Logistics</a>
+      <a href="forecast.html" data-i18n="forecast">Forecast</a>
+      <select id="langSelect" class="lang-select">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button type="button" onclick="logoutUser()" data-i18n="logout">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="inline-row" style="justify-content:space-between; margin-bottom:12px; flex-wrap:wrap;">
+      <div>
+        <h2>Farmer Listing Studio</h2>
+        <div id="navUserName" class="muted"></div>
+      </div>
+      <div id="kycStatus"></div>
+    </div>
+
+    <div id="sellAlert" class="alert"></div>
+
+    <!-- Optional Seller KYC Box -->
+    <form id="kycForm" class="card hidden">
+      <div class="inline-row" style="flex-wrap:wrap;">
+        <input id="kycInput" type="text" maxlength="12" placeholder="Enter 12-digit verification number (hashed securely)" style="flex:1;" required />
+        <button type="submit" class="btn btn-amber">Verify Seller Identity</button>
+      </div>
+    </form>
+
+    <div class="grid-2">
+      <!-- Live Camera Card (Gallery Upload Strictly Disabled) -->
+      <div class="card">
+        <h3 style="margin-bottom:8px;">1. Mandatory Live Camera Capture</h3>
+        <p class="muted" style="margin-bottom:10px;">Gallery uploads are disabled to guarantee fresh harvest authenticity.</p>
+        <div class="video-box">
+          <video id="camVideo" autoplay playsinline class="hidden"></video>
+          <img id="photoPreview" alt="Captured crop preview" class="hidden" />
+        </div>
+        <div class="inline-row">
+          <button id="startCamBtn" type="button" class="btn" style="flex:1;">Start Rear Camera</button>
+          <button id="captureBtn" type="button" class="btn btn-amber" style="flex:1;" disabled>Capture Live Photo</button>
+        </div>
+      </div>
+
+      <!-- Listing Details Card -->
+      <div class="card">
+        <h3 style="margin-bottom:8px;">2. Crop Details</h3>
+        <form id="listingForm">
+          <div class="form-group">
+            <label for="cropName">Crop Name</label>
+            <div class="inline-row">
+              <input id="cropName" type="text" placeholder="e.g., Farm Fresh Tomato" required />
+              <button type="button" class="btn btn-outline" onclick="startVoiceInput('cropName')" title="Voice input">Mic</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="cropCategory">Category</label>
+              <select id="cropCategory">
+                <option value="Vegetables">Vegetables</option>
+                <option value="Fruits">Fruits</option>
+                <option value="Grains">Grains</option>
+                <option value="Pulses">Pulses</option>
+                <option value="Spices">Spices</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="harvestDate">Harvest Date</label>
+              <input id="harvestDate" type="date" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="cropQty">Available Quantity (kg)</label>
+              <input id="cropQty" type="number" step="0.5" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="cropPrice">Retail Price (&#8377;/kg)</label>
+              <input id="cropPrice" type="number" step="0.5" min="1" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="bulkMinKg">Bulk Min Qty (kg)</label>
+              <input id="bulkMinKg" type="number" value="50" min="10" />
+            </div>
+            <div class="form-group">
+              <label for="bulkPrice">Bulk Price (&#8377;/kg)</label>
+              <input id="bulkPrice" type="number" step="0.5" placeholder="Auto 10% off if blank" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="cropLocation">Farm Village / Town</label>
+            <input id="cropLocation" type="text" placeholder="e.g., Chikkaballapur" required />
+          </div>
+          <button type="submit" class="btn btn-full">Submit for Admin Approval</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">My Crop Listings</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Crop</th>
+              <th>Stock</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th>Admin Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="myListingsBody"></tbody>
+        </table>
+      </div>
+      <div id="myListingsPager" class="pagination"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Incoming Buyer Orders</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Crop &amp; Qty</th>
+              <th>Total</th>
+              <th>Buyer</th>
+              <th>Address</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="incomingOrdersBody"></tbody>
+        </table>
+      </div>
+      <div id="incomingOrdersPager" class="pagination"></div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/sell.js"></script>
+</body>
+</html>

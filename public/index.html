@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KrishiSetu — Sign In</title>
+  <link rel="stylesheet" href="css/theme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.png" alt="KrishiSetu Logo" />
+      <span>KrishiSetu</span>
+    </a>
+    <div class="nav-links">
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container auth-wrap">
+    <div style="text-align:center; margin-bottom:14px;">
+      <img src="assets/logo.png" alt="KrishiSetu" style="width:68px;height:68px;" />
+      <h2 style="color:var(--green-dark);margin-top:6px;">KrishiSetu</h2>
+      <p class="muted" data-i18n="appTagline">Direct Farm-to-Buyer Marketplace</p>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" type="button" onclick="switchTab('login')" data-i18n="loginTab">Login</button>
+        <button id="tab-signup" class="tab-btn" type="button" onclick="switchTab('signup')" data-i18n="signupTab">OTP Signup</button>
+        <button id="tab-reset" class="tab-btn" type="button" onclick="switchTab('reset')" data-i18n="resetTab">Reset Password</button>
+      </div>
+
+      <div id="authAlert" class="alert"></div>
+
+      <!-- LOGIN PANEL -->
+      <div id="panel-login">
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginPhone">Mobile Number</label>
+            <input id="loginPhone" type="tel" placeholder="10-digit mobile number" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-full">Sign In</button>
+        </form>
+        <p class="muted" style="margin-top:10px;text-align:center;">
+          You stay logged in on this device until you tap <strong>Logout</strong>.
+        </p>
+      </div>
+
+      <!-- OTP SIGNUP PANEL -->
+      <div id="panel-signup" class="hidden">
+        <form id="signupForm">
+          <div class="form-group">
+            <label for="signupName">Full Name</label>
+            <input id="signupName" type="text" placeholder="Your full name" required />
+          </div>
+          <div class="form-group">
+            <label for="signupRole">Account Type</label>
+            <select id="signupRole">
+              <option value="farmer">Farmer (Seller)</option>
+              <option value="buyer">Buyer (Consumer / Bulk)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="signupLocation">Village / Town / City</label>
+            <input id="signupLocation" type="text" placeholder="e.g., Mandya / Bengaluru" required />
+          </div>
+          <div class="form-group">
+            <label for="signupPhone">Mobile Number (SMS OTP Required)</label>
+            <div class="inline-row">
+              <input id="signupPhone" type="tel" placeholder="10-digit mobile number" required />
+              <button id="sendSignupOtpBtn" type="button" class="btn btn-amber" style="white-space:nowrap;">Send OTP</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="signupOtp">6-Digit SMS OTP</label>
+            <input id="signupOtp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter OTP from SMS" required />
+          </div>
+          <div class="form-group">
+            <label for="signupPassword">Create Password</label>
+            <input id="signupPassword" type="password" minlength="6" placeholder="Minimum 6 characters" required />
+          </div>
+          <button type="submit" class="btn btn-full">Verify OTP &amp; Create Account</button>
+        </form>
+      </div>
+
+      <!-- OTP PASSWORD CHANGE / RESET PANEL -->
+      <div id="panel-reset" class="hidden">
+        <form id="resetForm">
+          <div class="form-group">
+            <label for="resetPhone">Registered Mobile Number</label>
+            <div class="inline-row">
+              <input id="resetPhone" type="tel" placeholder="10-digit mobile number" required />
+              <button id="sendResetOtpBtn" type="button" class="btn btn-amber" style="white-space:nowrap;">Send OTP</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="resetOtp">6-Digit SMS OTP</label>
+            <input id="resetOtp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter OTP from SMS" required />
+          </div>
+          <div class="form-group">
+            <label for="resetNewPassword">New Password</label>
+            <input id="resetNewPassword" type="password" minlength="6" placeholder="Minimum 6 characters" required />
+          </div>
+          <button type="submit" class="btn btn-full">Verify OTP &amp; Change Password</button>
+        </form>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:14px;">
+      <a href="admin-login.html" class="muted" style="text-decoration:underline;">Administrator? Open Separate Admin Portal</a>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/auth-ui.js"></script>
+</body>
+</html>
